@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="40" viewBox="0 0 200 40">
+<style type="text/css" id="current-color-scheme">.ColorScheme-Text{color:#232629;}.ColorScheme-Highlight{color:#3daee9;}.ColorScheme-NegativeText{color:#da4453;}</style>
+<path id="normal-topleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" d="M9,2 A7,7 0 0 0 2,9 L9,9 Z"/>
+<path id="normal-topright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" d="M19,2 A7,7 0 0 1 26,9 L19,9 Z"/>
+<path id="normal-bottomleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" d="M2,19 A7,7 0 0 0 9,26 L9,19 Z"/>
+<path id="normal-bottomright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" d="M19,19 L26,19 A7,7 0 0 1 19,26 Z"/>
+<rect id="normal-top" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" x="9" y="2" width="10" height="7"/>
+<rect id="normal-bottom" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" x="9" y="19" width="10" height="7"/>
+<rect id="normal-left" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" x="2" y="9" width="7" height="10"/>
+<rect id="normal-right" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" x="19" y="9" width="7" height="10"/>
+<rect id="normal-center" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.07" x="9" y="9" width="10" height="10"/>
+<path id="minimized-topleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" d="M49,2 A7,7 0 0 0 42,9 L49,9 Z"/>
+<path id="minimized-topright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" d="M59,2 A7,7 0 0 1 66,9 L59,9 Z"/>
+<path id="minimized-bottomleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" d="M42,19 A7,7 0 0 0 49,26 L49,19 Z"/>
+<path id="minimized-bottomright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" d="M59,19 L66,19 A7,7 0 0 1 59,26 Z"/>
+<rect id="minimized-top" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" x="49" y="2" width="10" height="7"/>
+<rect id="minimized-bottom" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" x="49" y="19" width="10" height="7"/>
+<rect id="minimized-left" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" x="42" y="9" width="7" height="10"/>
+<rect id="minimized-right" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" x="59" y="9" width="7" height="10"/>
+<rect id="minimized-center" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.035" x="49" y="9" width="10" height="10"/>
+<path id="hover-topleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" d="M89,2 A7,7 0 0 0 82,9 L89,9 Z"/>
+<path id="hover-topright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" d="M99,2 A7,7 0 0 1 106,9 L99,9 Z"/>
+<path id="hover-bottomleft" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" d="M82,19 A7,7 0 0 0 89,26 L89,19 Z"/>
+<path id="hover-bottomright" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" d="M99,19 L106,19 A7,7 0 0 1 99,26 Z"/>
+<rect id="hover-top" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" x="89" y="2" width="10" height="7"/>
+<rect id="hover-bottom" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" x="89" y="19" width="10" height="7"/>
+<rect id="hover-left" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" x="82" y="9" width="7" height="10"/>
+<rect id="hover-right" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" x="99" y="9" width="7" height="10"/>
+<rect id="hover-center" class="ColorScheme-Text" style="fill:currentColor;fill-opacity:0.13" x="89" y="9" width="10" height="10"/>
+<path id="focus-topleft" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" d="M129,2 A7,7 0 0 0 122,9 L129,9 Z"/>
+<path id="focus-topright" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" d="M139,2 A7,7 0 0 1 146,9 L139,9 Z"/>
+<path id="focus-bottomleft" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" d="M122,19 A7,7 0 0 0 129,26 L129,19 Z"/>
+<path id="focus-bottomright" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" d="M139,19 L146,19 A7,7 0 0 1 139,26 Z"/>
+<rect id="focus-top" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" x="129" y="2" width="10" height="7"/>
+<rect id="focus-bottom" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" x="129" y="19" width="10" height="7"/>
+<rect id="focus-left" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" x="122" y="9" width="7" height="10"/>
+<rect id="focus-right" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" x="139" y="9" width="7" height="10"/>
+<rect id="focus-center" class="ColorScheme-Highlight" style="fill:currentColor;fill-opacity:0.26" x="129" y="9" width="10" height="10"/>
+<path id="attention-topleft" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" d="M169,2 A7,7 0 0 0 162,9 L169,9 Z"/>
+<path id="attention-topright" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" d="M179,2 A7,7 0 0 1 186,9 L179,9 Z"/>
+<path id="attention-bottomleft" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" d="M162,19 A7,7 0 0 0 169,26 L169,19 Z"/>
+<path id="attention-bottomright" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" d="M179,19 L186,19 A7,7 0 0 1 179,26 Z"/>
+<rect id="attention-top" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" x="169" y="2" width="10" height="7"/>
+<rect id="attention-bottom" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" x="169" y="19" width="10" height="7"/>
+<rect id="attention-left" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" x="162" y="9" width="7" height="10"/>
+<rect id="attention-right" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" x="179" y="9" width="7" height="10"/>
+<rect id="attention-center" class="ColorScheme-NegativeText" style="fill:currentColor;fill-opacity:0.32" x="169" y="9" width="10" height="10"/>
+</svg>

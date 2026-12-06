@@ -1,0 +1,14 @@
+{
+  "KPlugin": {
+    "Id": "org.minimo.entornos",
+    "Name": "Minimo — __L_ENT__",
+    "Description": "__L_ENTD__",
+    "Icon": "preferences-activities",
+    "Category": "Windows and Tasks",
+    "License": "GPL-3.0",
+    "Version": "1.0",
+    "Authors": [{ "Name": "Minimo" }]
+  },
+  "KPackageStructure": "Plasma/Applet",
+  "X-Plasma-API-Minimum-Version": "6.0"
+}

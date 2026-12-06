@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Minimo" }],
+        "Category": "Appearance",
+        "Description": "Las ventanas suben suavemente al abrir y se desvanecen al cerrar",
+        "EnabledByDefault": false,
+        "Id": "minimo_ventanas",
+        "License": "GPL-3.0",
+        "Name": "Minimo — __L_FXW__"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

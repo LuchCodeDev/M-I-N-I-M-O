@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name=""/>
+  <group name="General">
+    <entry name="Image" type="String"><default></default></entry>
+    <entry name="UserImage" type="String"><default></default></entry>
+    <entry name="MinimoImage" type="String"><default></default></entry>
+    <entry name="Widgets" type="Bool"><default>false</default></entry>
+    <entry name="Clock" type="Bool"><default>true</default></entry>
+    <entry name="Cpu" type="Bool"><default>false</default></entry>
+    <entry name="Ram" type="Bool"><default>false</default></entry>
+    <entry name="Gpu" type="Bool"><default>false</default></entry>
+    <entry name="Disk" type="Bool"><default>false</default></entry>
+    <entry name="Procs" type="Bool"><default>false</default></entry>
+    <entry name="Uptime" type="Bool"><default>false</default></entry>
+    <entry name="Order" type="String"><default></default></entry>
+    <entry name="Side" type="String"><default>left</default></entry>
+  </group>
+</kcfg>

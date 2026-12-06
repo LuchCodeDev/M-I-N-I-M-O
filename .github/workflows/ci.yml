@@ -1,0 +1,19 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias
+        run: sudo apt-get update && sudo apt-get install -y shellcheck jq libxml2-utils
+      - name: Lint
+        run: make lint
+      - name: Pruebas
+        run: make test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: minimo.sh
+          path: dist/minimo.sh
