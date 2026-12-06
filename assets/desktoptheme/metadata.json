@@ -1,0 +1,11 @@
+{
+    "KPlugin": {
+        "Authors": [{ "Name": "Minimo" }],
+        "Description": "Estilo Plasma minimalista: tareas redondeadas y discretas",
+        "Id": "minimo",
+        "License": "GPL-3.0",
+        "Name": "Minimo",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

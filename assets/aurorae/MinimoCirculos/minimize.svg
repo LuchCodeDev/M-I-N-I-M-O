@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="18" viewBox="0 0 160 18">
+<g id="active-center"><rect x="0" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="9.0" cy="9.0" r="5.5" fill="__C_MIN__" fill-opacity="1.0"/></g>
+<g id="hover-center"><rect x="20" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="29.0" cy="9.0" r="5.5" fill="__C_MIN__" fill-opacity="1.0"/><path d="M26.4,9.0 H31.6" stroke="__GLYPH__" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none"/></g>
+<g id="pressed-center"><rect x="40" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="49.0" cy="9.0" r="5.5" fill="__C_MIN__" fill-opacity="0.75"/><path d="M46.4,9.0 H51.6" stroke="__GLYPH__" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none"/></g>
+<g id="inactive-center"><rect x="60" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="69.0" cy="9.0" r="5.5" fill="__CI__" fill-opacity="1.0"/></g>
+<g id="hover-inactive-center"><rect x="80" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="89.0" cy="9.0" r="5.5" fill="__C_MIN__" fill-opacity="1.0"/><path d="M86.4,9.0 H91.6" stroke="__GLYPH__" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none"/></g>
+<g id="pressed-inactive-center"><rect x="100" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="109.0" cy="9.0" r="5.5" fill="__C_MIN__" fill-opacity="0.75"/><path d="M106.4,9.0 H111.6" stroke="__GLYPH__" stroke-opacity="0.6" stroke-width="1.3" stroke-linecap="round" fill="none"/></g>
+<g id="deactivated-center"><rect x="120" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="129.0" cy="9.0" r="5.5" fill="__CI__" fill-opacity="0.5"/></g>
+<g id="deactivated-inactive-center"><rect x="140" y="0" width="18" height="18" fill="#000000" fill-opacity="0"/><circle cx="149.0" cy="9.0" r="5.5" fill="__CI__" fill-opacity="0.5"/></g>
+</svg>

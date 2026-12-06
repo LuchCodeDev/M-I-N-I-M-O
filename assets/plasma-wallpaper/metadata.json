@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Minimo" }],
+        "Description": "Fondo Minimo con reloj y monitor integrados",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.minimo.fondo",
+        "License": "GPL-3.0",
+        "Name": "Minimo"
+    },
+    "X-KDE-ParentApp": "org.kde.plasmashell",
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

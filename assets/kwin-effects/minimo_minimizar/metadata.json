@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Minimo" }],
+        "Category": "Appearance",
+        "Description": "La ventana se encoge y flota hacia su ícono",
+        "EnabledByDefault": false,
+        "Id": "minimo_minimizar",
+        "License": "GPL-3.0",
+        "Name": "Minimo — __L_FXM__"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

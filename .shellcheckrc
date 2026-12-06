@@ -1,0 +1,5 @@
+# Configuración de shellcheck para todo el proyecto
+shell=bash
+external-sources=true
+# Los formatos de printf pasan por T() para traducirlos y conservan sus %s
+disable=SC2059

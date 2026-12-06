@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Authors": [{ "Name": "Minimo" }],
+        "Category": "Appearance",
+        "Description": "Menús y avisos se deslizan al aparecer",
+        "EnabledByDefault": false,
+        "Id": "minimo_menus",
+        "License": "GPL-3.0",
+        "Name": "Minimo — __L_FXP__"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}
