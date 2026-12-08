@@ -24,11 +24,20 @@ aurorae_lib() {  # el motor de decorados de tu Plasma (cambia de nombre según l
 }
 
 apply_buttons() {
-  say "Botones de ventana · $(name_of BOTONES "$S_BOTONES")"
+  say "Botones de ventana · $(name_of "$(botones_arr)" "$S_BOTONES")"
   local lib="" A="$D/aurorae/themes/MinimoCirculos"
   if [[ "$S_BOTONES" != breeze ]]; then
     lib=$(aurorae_lib)
     if [[ -z "$lib" ]]; then warn "Tu Plasma no tiene el motor de decorados Aurorae; se mantienen los botones actuales."; fi
+  fi
+  if [[ "$S_BOTONES" == breeze && -n "${TEMA_DECO:-}" ]]; then   # «Los del tema»: la decoración del tema
+    lib=$(aurorae_lib)
+    if [[ -n "$lib" ]]; then
+      kw kwinrc org.kde.kdecoration2 library "$lib"
+      kw kwinrc org.kde.kdecoration2 theme "__aurorae__svg__$TEMA_DECO"
+      return 0
+    fi
+    warn "Tu Plasma no tiene el motor de decorados Aurorae; las ventanas usan los botones de KDE."
   fi
   if [[ -z "$lib" ]]; then
     kw kwinrc org.kde.kdecoration2 library org.kde.breeze

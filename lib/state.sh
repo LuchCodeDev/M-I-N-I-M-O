@@ -10,7 +10,9 @@ load_state() {
       TONO)        [[ -n "$(find_by_key TONOS "$v")" ]]     && S_TONO=$v ;;
       ACENTO)      [[ -n "$(find_by_key ACCENTS "$v")" ]]   && S_ACENTO=$v ;;
       FONDO)       [[ -n "$(find_by_key WALLS "$v")" ]]     && S_FONDO=$v ;;
-      CARPETAS)    [[ -n "$(find_by_key FOLDERS "$v")" ]]   && S_CARPETAS=$v ;;
+      CARPETAS)    if [[ "$v" == actual ]]; then S_ICONOS=actual   # versiones anteriores: «dejar como están»
+                   elif [[ -n "$(find_by_key FOLDERS "$v")" ]]; then S_CARPETAS=$v; fi ;;
+      ICONOS)      [[ -n "$(find_by_key ICON_PACKS "$v")" ]] && S_ICONOS=$v ;;
       DOLPHIN)     [[ -n "$(find_by_key DOLPHINS "$v")" ]]  && S_DOLPHIN=$v ;;
       ICONO)       [[ -n "$(find_by_key LAUNCHERS "$v")" ]] && S_ICONO=$v ;;
       ANIMACIONES) [[ -n "$(find_by_key ANIMS "$v")" ]]     && S_ANIM=$v ;;
@@ -32,15 +34,19 @@ load_state() {
       ENTORNOS_APLICADOS) [[ -n "$(find_by_key ENTORNOS "$v")" ]] && APPLIED_ENT=$v ;;
       ENTORNOS_IDS) [[ "$v" =~ ^[A-Za-z0-9,-]*$ ]]           && ENT_IDS=$v ;;
       ENTORNOS_NOMBRE_ORIGINAL) ENT_ORIG=${v//[$'\t\r\n']/} ;;
+      TEMA)        [[ -n "$(find_by_key TEMAS "$v")" ]]     && S_TEMA=$v ;;
+      BORDES)      borde_valido "$v"                         && S_BORDES=$v ;;
+      BORDES_APLICADOS) borde_valido "$v"                    && APPLIED_BORDES=$v ;;
     esac
   done < "$STATE"
   return 0
 }
 save_state() {
   mkdir -p "$CONF_DIR"
-  printf 'CURSOR=%s\nMODO=%s\nTONO=%s\nACENTO=%s\nFONDO=%s\nCARPETAS=%s\nDOLPHIN=%s\nICONO=%s\nANIMACIONES=%s\nWIDGETS=%s\nSONIDOS=%s\nGATO=%s\nMENU=%s\nBOTONES=%s\nBARRA=%s\nBUSCADOR=%s\nLADO=%s\nORDEN=%s\nTIPOGRAFIA=%s\nTIPOGRAFIA_TERMINAL=%s\nPROMPT=%s\nRESUMEN=%s\nBARRA_APLICADA=%s\nENTORNOS=%s\nENTORNOS_APLICADOS=%s\nENTORNOS_IDS=%s\nENTORNOS_NOMBRE_ORIGINAL=%s\n' \
+  printf 'CURSOR=%s\nMODO=%s\nTONO=%s\nACENTO=%s\nFONDO=%s\nCARPETAS=%s\nDOLPHIN=%s\nICONO=%s\nANIMACIONES=%s\nWIDGETS=%s\nSONIDOS=%s\nGATO=%s\nMENU=%s\nBOTONES=%s\nBARRA=%s\nBUSCADOR=%s\nLADO=%s\nORDEN=%s\nTIPOGRAFIA=%s\nTIPOGRAFIA_TERMINAL=%s\nPROMPT=%s\nRESUMEN=%s\nBARRA_APLICADA=%s\nENTORNOS=%s\nENTORNOS_APLICADOS=%s\nENTORNOS_IDS=%s\nENTORNOS_NOMBRE_ORIGINAL=%s\nTEMA=%s\nBORDES=%s\nBORDES_APLICADOS=%s\nICONOS=%s\n' \
     "$S_CURSOR" "$S_MODO" "$S_TONO" "$S_ACENTO" "$S_FONDO" "$S_CARPETAS" "$S_DOLPHIN" "$S_ICONO" "$S_ANIM" "$S_WIDGETS" "$S_SONIDOS" "$S_GATO" "$S_MENU" \
-    "$S_BOTONES" "$S_BARRA" "$S_BUSCADOR" "$S_LADO" "$S_ORDEN" "$S_FUENTE" "$S_FUENTE_TERM" "$S_PROMPT" "$S_RESUMEN" "$S_BARRA" "$S_ENTORNOS" "$S_ENTORNOS" "$ENT_IDS" "$ENT_ORIG" > "$STATE"
+    "$S_BOTONES" "$S_BARRA" "$S_BUSCADOR" "$S_LADO" "$S_ORDEN" "$S_FUENTE" "$S_FUENTE_TERM" "$S_PROMPT" "$S_RESUMEN" "$S_BARRA" "$S_ENTORNOS" "$S_ENTORNOS" "$ENT_IDS" "$ENT_ORIG" \
+    "$S_TEMA" "$S_BORDES" "$S_BORDES" "$S_ICONOS" > "$STATE"
 }
 
 backup_once() {
@@ -90,6 +96,8 @@ remove_minimo_files() {  # desinstala solo lo que Minimo creó o descargó
   if was_downloaded papirus-folders; then rm -f -- "$HOME/.local/bin/papirus-folders"; rm -rf -- "$HOME/.config/papirus-folders"; fi
   rm -f "$BACKUP_DIR/.descargado" "$HOME/.cache/icon-cache.kcache" "$HOME/.cache/plasma_theme_minimo"*
   rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"; rm -rf -- "$D/minimo"
+  iconos_quitar; rm -rf -- "$ICONOS_CACHE"                                            # packs de íconos
+  tema_quitar; rm -rf -- "$TEMA_CACHE"; rmdir "${TEMA_CACHE%/*}" 2>/dev/null || true   # temas descargados
   fc-cache -f "$D/fonts" >/dev/null 2>&1 || true
   return 0
 }

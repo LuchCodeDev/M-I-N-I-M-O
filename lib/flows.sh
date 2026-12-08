@@ -3,9 +3,28 @@
 #  Flujos
 # =========================================================================================
 # Pasos del asistente, en orden, con la marca que los salta si llegaron por la línea de comandos
-STEPS=(modo:F_MODO acento:F_ACENTO fondo:F_FONDO carpetas:F_CARPETAS botones:F_BOTONES cursor:F_CURSOR dolphin:F_DOLPHIN
+STEPS=(modo:F_MODO acento:F_ACENTO fondo:F_FONDO carpetas:F_CARPETAS tema:F_TEMA botones:F_BOTONES bordes:F_BORDES
+       cursor:F_CURSOR dolphin:F_DOLPHIN
        barras:F_BARRA entornos:F_ENTORNOS icono:F_ICONO menu:F_MENU buscador:F_BUSCADOR anim:F_ANIM
        widgets:F_WIDGETS fuente:F_FUENTE terminal:F_TERMINAL sonidos:F_SONIDOS)
+# Secciones (número del último paso de cada una): el asistente, el resumen y Reconfigurar las comparten
+SECCIONES=("5|Apariencia" "9|Ventanas" "16|Escritorio" "19|Sistema")
+seccion_de() {  # número de paso → nombre de su sección
+  local s; for s in "${SECCIONES[@]}"; do (( $1 <= ${s%%|*} )) && { T "${s#*|}"; return 0; }; done
+}
+seccion_empieza() {  # 0 si el paso es el primero de su sección
+  local s; [[ $1 -eq 1 ]] && return 0
+  for s in "${SECCIONES[@]}"; do [[ $(( ${s%%|*} + 1 )) -eq $1 ]] && return 0; done
+  return 1
+}
+# Lo que guarda cada opción (para marcar «cambiado» en Reconfigurar), en el orden de STEPS
+ITEM_VARS=("" "S_MODO S_TONO" S_ACENTO S_FONDO "S_ICONOS S_CARPETAS" S_TEMA S_BOTONES S_BORDES S_CURSOR S_DOLPHIN S_BARRA
+           S_ENTORNOS "S_ICONO S_GATO" S_MENU S_BUSCADOR S_ANIM "S_WIDGETS S_LADO S_ORDEN" S_FUENTE
+           "S_FUENTE_TERM S_PROMPT S_RESUMEN" S_SONIDOS)
+ORIG_VALS=()   # valores al entrar en Reconfigurar (vacío fuera de Reconfigurar)
+item_val() { local v o=""; for v in ${ITEM_VARS[$1]}; do o+="${!v:-}|"; done; printf '%s' "$o"; }
+cambiado() { [[ ${#ORIG_VALS[@]} -gt 0 && "$(item_val "$1")" != "${ORIG_VALS[$1]:-}" ]]; }
+cuantos_cambios() { local i c=0; for (( i = 1; i < ${#ITEM_VARS[@]}; i++ )); do cambiado "$i" && c=$((c+1)); done; echo "$c"; }
 wizard_steps() {  # [desde-el-final] recorre los pasos; con 0 se vuelve al anterior sin perder lo elegido
   local n=${#STEPS[@]} i=0 dir=1 first=-1 last=-1 step flag
   for i in "${!STEPS[@]}"; do
@@ -23,11 +42,12 @@ wizard_steps() {  # [desde-el-final] recorre los pasos; con 0 se vuelve al anter
     fi
     ALLOW_BACK=0; (( i > first )) && ALLOW_BACK=1
     GO_BACK=0
-    "step_$step" "$(printf '%s / %s  ' "$((i+1))" "$n")"
+    STEP_INFO=$(printf "$(T 'Paso %s de %s · %s')" "$((i+1))" "$n" "$(seccion_de "$((i+1))")")
+    "step_$step" ""
     if [[ $GO_BACK -eq 1 ]]; then dir=-1; else dir=1; fi
     i=$((i + dir)); (( i < first )) && { i=$first; dir=1; }
   done
-  ALLOW_BACK=0; GO_BACK=0
+  ALLOW_BACK=0; GO_BACK=0; STEP_INFO=""
 }
 
 flow_install() {
@@ -63,22 +83,40 @@ flow_reconfig() {
     msg "  Minimo aún no está instalado; primero elige «Instalar»."; return 0
   fi
   if [[ $INTERACTIVE -eq 0 ]]; then apply_all reconfig; return 0; fi
-  local n
+  local n i c ok fin=0
+  ORIG_VALS=(); for (( i = 1; i < ${#ITEM_VARS[@]}; i++ )); do ORIG_VALS[i]=$(item_val "$i"); done
   while true; do
-    header
+    STEP_INFO=""; header
     printf "$(T '\n   %sReconfigurar%s  %s— elige qué quieres cambiar%s\n\n')" "$B" "$R" "$DIM" "$R"
     summary_lines 1
-    printf "$(T '\n     A   %sAplicar cambios%s\n     0   Salir sin cambios\n')" "$B" "$R"
-    printf "$(T '\n   %sElige 1-17, A o 0:%s ')" "$DIM" "$R"
-    read -r n || n=0
-    ALLOW_BACK=1   # dentro de cada opción, 0 vuelve a esta lista sin cambiarla
+    c=$(cuantos_cambios)
+    if [[ $c -eq 0 ]]; then
+      printf "$(T '\n     A   %sAplicar%s       %ssin cambios todavía: vuelve a aplicar todo%s\n')" "$B" "$R" "$DIM" "$R"
+    elif [[ $c -eq 1 ]]; then
+      printf "$(T '\n     A   %sAplicar%s       %s1 cambio%s\n')" "$B" "$R" "$DIM" "$R"
+    else
+      printf "$(T '\n     A   %sAplicar%s       %s%s cambios%s\n')" "$B" "$R" "$DIM" "$c" "$R"
+    fi
+    printf "$(T '     0   Salir sin aplicar\n')"
+    printf "$(T '\n   %sEscribe el número de lo que quieres cambiar (1-%s), A o 0:%s ')" "$DIM" "$((${#ITEM_VARS[@]} - 1))" "$R"
+    read -r n || { n=0; fin=1; }
     case "$n" in
-      1) step_modo "" ;; 2) step_acento "" ;; 3) step_fondo ""; [[ $GO_BACK -eq 1 ]] || FONDO_ELEGIDO=1 ;; 4) step_carpetas "" ;;
-      5) step_botones "" ;; 6) step_cursor "" ;; 7) step_dolphin "" ;; 8) step_barras "" ;; 9) step_entornos "" ;;
-      10) step_icono "" ;; 11) step_menu "" ;; 12) step_buscador "" ;; 13) step_anim "" ;; 14) step_widgets "" ;;
-      15) step_fuente "" ;; 16) step_terminal "" ;; 17) step_sonidos "" ;;
-      a|A) ALLOW_BACK=0; apply_all reconfig; return 0 ;;
-      0|"") msg "   Sin cambios."; return 0 ;;
+      a|A) ORIG_VALS=(); STEP_INFO=""; apply_all reconfig; return 0 ;;
+      0|"")
+        if [[ $c -gt 0 && $fin -eq 0 ]]; then
+          printf "$(T '   ¿Salir sin aplicar %s cambio(s)? [s/N] ')" "$c"
+          read -r ok || ok=s
+          [[ "$ok" =~ ^[sSyY] ]] || continue
+        fi
+        ORIG_VALS=(); msg "   Sin cambios."; return 0 ;;
+      *)
+        if [[ "$n" =~ ^[0-9]+$ ]] && (( n >= 1 && n < ${#ITEM_VARS[@]} )); then
+          ALLOW_BACK=1   # dentro de cada opción, 0 vuelve a esta lista sin cambiarla
+          STEP_INFO="$(T "Reconfigurar") · $(seccion_de "$n")"
+          "step_${STEPS[n-1]%%:*}" ""
+          [[ $n -eq 3 && $GO_BACK -eq 0 ]] && FONDO_ELEGIDO=1
+          ALLOW_BACK=0; STEP_INFO=""
+        fi ;;
     esac
   done
 }

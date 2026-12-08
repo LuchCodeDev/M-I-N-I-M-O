@@ -12,5 +12,6 @@ swatch() { local r g b; IFS=, read -r r g b <<<"$1"; printf '\033[48;2;%s;%s;%sm
 swatch_mini() { local r g b; IFS=, read -r r g b <<<"$1"; printf '\033[48;2;%s;%s;%sm  \033[0m' "$r" "$g" "$b"; }
 fgc()    { local r g b; IFS=, read -r r g b <<<"$1"; printf '\033[1;38;2;%s;%s;%sm' "$r" "$g" "$b"; }
 hex2rgb() { local h=${1#\#}; printf '%d,%d,%d' "0x${h:0:2}" "0x${h:2:2}" "0x${h:4:2}"; }
-pad()    { local s="$1" n=$2; printf '%s%*s' "$s" $(( n - ${#s} > 1 ? n - ${#s} : 1 )) ""; }
+ancho()  { local LC_ALL=C s="$1"; s=${s//[$'\x80'-$'\xbf']/}; echo "${#s}"; }   # caracteres, con o sin locale UTF-8
+pad()    { local s="$1" n=$2 w; w=$(ancho "$1"); printf '%s%*s' "$s" $(( n - w > 1 ? n - w : 1 )) ""; }
 

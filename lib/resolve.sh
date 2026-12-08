@@ -71,6 +71,9 @@ swatch_for() {  # tipo clave → color RGB de muestra
               if [[ "$k" == actual ]]; then echo "120,124,132"; return 0; fi
               [[ "$k" == acento ]] && k=$(field "$(row_of ACCENTS "$S_ACENTO")" 13)
               read -r -a c <<<"${WPAL[$S_MODO:$k]}"; hex2rgb "${c[1]}" ;;
+    borde)    if [[ "$2" == personalizado ]]; then
+                if [[ "$S_BORDES" == \#* ]]; then hex2rgb "$S_BORDES"; else echo "120,124,132"; fi
+              else r=$(row_of ACCENTS "$2"); if [[ "$S_MODO" == claro ]]; then field "$r" 8; else field "$r" 3; fi; fi ;;
     carpetas) if [[ "$2" == actual ]]; then echo "120,124,132"; return 0; fi
               r=$(row_of FOLDERS "$2"); r=$(field "$r" 4)
               if [[ -z "$r" ]]; then swatch_for acento "$S_ACENTO"; else echo "$r"; fi ;;

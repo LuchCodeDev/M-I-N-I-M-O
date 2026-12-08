@@ -18,7 +18,12 @@ show_help() {
             --buscador minimal --animaciones minimo --widgets reloj,cpu,ram,gpu,disco,procesos,encendido
             --lado derecha --orden ram,cpu,disco --tipografia minimo --tipografia-terminal mononoki
             --prompt minimo --resumen si
-            --entornos si --sonidos cristal --si
+            --entornos si --sonidos cristal --tema orchis --bordes tema --si
+            --tema minimo|orchis|graphite|gently
+            --iconos papirus|colloid|tela|kora|actual   --carpetas acento|original|azul|rojo|…
+            --bordes no|tema|acento|azul|#5e81ac   (azul o cualquier color del acento, o uno propio)
+            --instalar-efecto   con bordes de color, instala el efecto «Rounded Corners» si falta
+                                (sudo te pedirá tu contraseña; sin esta opción, --si nunca usa sudo)
 HELPEOF
   else cat <<'HELPEOF'
   Minimo — minimal theme for KDE Plasma 6
@@ -32,7 +37,12 @@ HELPEOF
             --buscador minimal --animaciones minimo --widgets reloj,cpu,ram,gpu,disco,procesos,encendido
             --lado derecha --orden ram,cpu,disco --tipografia minimo --tipografia-terminal mononoki
             --prompt minimo --resumen si
-            --entornos si --sonidos cristal --si
+            --entornos si --sonidos cristal --tema orchis --bordes tema --si
+            --tema minimo|orchis|graphite|gently
+            --iconos papirus|colloid|tela|kora|actual   --carpetas acento|original|azul|rojo|…
+            --bordes no|tema|acento|azul|#5e81ac   (azul or any accent colour, or your own)
+            --instalar-efecto   with coloured borders, installs the «Rounded Corners» effect if missing
+                                (sudo asks for your password; without this option, --si never uses sudo)
   (option values use the Spanish keys shown above)
 HELPEOF
   fi
@@ -61,7 +71,10 @@ while [[ $# -gt 0 ]]; do
     --tono)        setopt TONOS     "${2:-}" S_TONO;     F_TONO=1;     shift ;;
     --acento)      setopt ACCENTS   "${2:-}" S_ACENTO;   F_ACENTO=1;   shift ;;
     --fondo)       setopt WALLS     "${2:-}" S_FONDO;    F_FONDO=1;    shift ;;
-    --carpetas)    setopt FOLDERS   "${2:-}" S_CARPETAS; F_CARPETAS=1; shift ;;
+    --carpetas)    if [[ "${2:-}" == actual ]]; then S_ICONOS=actual   # como antes: no tocar los íconos
+                   else setopt FOLDERS "${2:-}" S_CARPETAS; if [[ "$S_ICONOS" == actual ]]; then S_ICONOS=papirus; fi; fi
+                   F_CARPETAS=1; shift ;;
+    --iconos)      setopt ICON_PACKS "${2:-}" S_ICONOS; F_CARPETAS=1; shift ;;
     --dolphin)     setopt DOLPHINS  "${2:-}" S_DOLPHIN;  F_DOLPHIN=1;  shift ;;
     --icono)       setopt LAUNCHERS "${2:-}" S_ICONO;    F_ICONO=1;    shift ;;
     --animaciones) setopt ANIMS     "${2:-}" S_ANIM;     F_ANIM=1;     shift ;;
@@ -79,6 +92,9 @@ while [[ $# -gt 0 ]]; do
     --prompt)      setopt PROMPTS   "${2:-}" S_PROMPT;   F_TERMINAL=1; shift ;;
     --resumen)     setopt RESUMENES "${2:-}" S_RESUMEN;  F_TERMINAL=1; shift ;;
     --entornos)    setopt ENTORNOS  "${2:-}" S_ENTORNOS; F_ENTORNOS=1; shift ;;
+    --tema)        setopt TEMAS     "${2:-}" S_TEMA;     F_TEMA=1;     shift ;;
+    --bordes)      set_bordes "${2:-}"; F_BORDES=1; shift ;;
+    --instalar-efecto) INSTALAR_EFECTO=1 ;;
     --si|-y)       YES=1 ;;
     -h|--help)     show_help; exit 0 ;;
     *) msg "Opción desconocida: $1  (usa --help)"; exit 1 ;;
@@ -87,7 +103,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$ACTION" ]]; then
-  if [[ -n "${F_MODO:-}${F_TONO:-}${F_ACENTO:-}${F_FONDO:-}${F_CARPETAS:-}${F_DOLPHIN:-}${F_ICONO:-}${F_ANIM:-}${F_WIDGETS:-}${F_SONIDOS:-}${F_MENU:-}${F_BOTONES:-}${F_BARRA:-}${F_BUSCADOR:-}${F_ENTORNOS:-}${F_FUENTE:-}${F_CURSOR:-}${F_TERMINAL:-}" ]]; then
+  if [[ -n "${F_MODO:-}${F_TONO:-}${F_ACENTO:-}${F_FONDO:-}${F_CARPETAS:-}${F_DOLPHIN:-}${F_ICONO:-}${F_ANIM:-}${F_WIDGETS:-}${F_SONIDOS:-}${F_MENU:-}${F_BOTONES:-}${F_BARRA:-}${F_BUSCADOR:-}${F_ENTORNOS:-}${F_FUENTE:-}${F_CURSOR:-}${F_TERMINAL:-}${F_TEMA:-}${F_BORDES:-}" ]]; then
     if [[ -f "$STATE" ]]; then ACTION=reconfig; else ACTION=install; fi
     INTERACTIVE=0
   elif [[ $YES -eq 1 ]]; then

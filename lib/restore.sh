@@ -20,13 +20,20 @@ do_restore() {
     if is_ours "$f"; then rm -f "$f"; fi
     if [[ -f "$BACKUP_DIR/kxmlgui5/${f#"$XG"/}" && ! -e "$f" ]]; then cp -p "$BACKUP_DIR/kxmlgui5/${f#"$XG"/}" "$f"; fi
   done
+  # sin copia de kwinrc (versiones antiguas) los bordes de Minimo se quitan a mano
+  if [[ ! -f "$BACKUP_DIR/kwinrc" && -f "$HOME/.config/kwinrc" && -n "$APPLIED_BORDES" && "$APPLIED_BORDES" != no ]]; then
+    for f in "${BORDE_KEYS[@]}"; do kdel kwinrc Round-Corners "$f"; done
+    kdel kwinrc Plugins "${FX_BORDES}Enabled"
+  fi
   remove_entornos
   rm -rf -- "$CONF_DIR"
   remove_minimo_files
+  bordes_recargar                                              # kwinrc ya es el tuyo: el efecto como estaba
   local ct; ct=$(kr kcminputrc Mouse cursorTheme)              # tu cursor de antes (o el de KDE)
   plasma-apply-cursortheme "${ct:-breeze_cursors}" >/dev/null 2>&1 || true
   shell_start
   "$QDBUS" org.kde.KWin /KWin reconfigure 2>/dev/null || true
+  efecto_nota_desinstalar
   msg "  Hecho. Cierra sesión y vuelve a entrar para verlo completo."
 }
 
@@ -58,6 +65,8 @@ do_factory() {
      wallpapers/Minimo fonts/Minimo minimo sounds/minimo-cristal sounds/minimo-madera
      kwin/effects/minimo_ventanas kwin/effects/minimo_minimizar kwin/effects/minimo_menus
      plasma/wallpapers/org.minimo.fondo aurorae/themes/MinimoCirculos plasma/plasmoids/org.minimo.entornos)
+  mapfile -t -O "${#DATA[@]}" DATA < <(tema_archivos)          # estilos y decoraciones de los temas
+  mapfile -t -O "${#DATA[@]}" DATA < <(iconos_archivos)        # Colloid, Tela Circle o Kora de Minimo
 
   restore_folder_colors
   rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"
@@ -88,6 +97,7 @@ do_factory() {
   if was_downloaded papirus-folders && [[ -e "$HOME/.local/bin/papirus-folders" ]]; then
     mkdir -p "$BK/.local/bin"; mv "$HOME/.local/bin/papirus-folders" "$BK/.local/bin/"
   fi
+  rm -rf -- "$ICONOS_CACHE" "$TEMA_CACHE"; rmdir "${TEMA_CACHE%/*}" 2>/dev/null || true
   rm -rf "$HOME/.cache/plasmashell" "$HOME/.cache/plasma_theme_"* "$HOME/.cache/plasma-svgelements"* \
          "$HOME/.cache/icon-cache.kcache" "$HOME/.cache/ksycoca6"* 2>/dev/null || true
   kbuildsycoca6 >/dev/null 2>&1 || true
@@ -98,6 +108,7 @@ do_factory() {
   say "Plasma restablecido"
   msg "  Tu respaldo está en: $BK"
   msg "  Para recuperarlo:    cp -a \"$BK/.\" ~/   y luego cierra sesión."
+  efecto_nota_desinstalar
   if [[ $INTERACTIVE -eq 1 && "${YES:-0}" -ne 1 ]]; then
     printf "$(T '\n   ¿Cerrar sesión ahora para terminar? [S/n] ')"
     local ok; read -r ok || ok=""

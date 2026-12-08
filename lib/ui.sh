@@ -18,6 +18,14 @@ header() {
   printf '\n\n      %sM   I   N   I   M   O%s\n' "$B" "$R"
   printf "$(T '      %stema minimalista para KDE Plasma 6%s\n')" "$DIM" "$R"
   printf '      %s─────────────────────────────────%s\n' "$DIM" "$R"
+  # dónde estás: «Paso 5 de 19 · Apariencia» en el asistente, «Reconfigurar · Ventanas» al cambiar algo
+  [[ -n "${STEP_INFO:-}" ]] && printf '      %s%s%s\n' "$DIM" "$STEP_INFO" "$R"
+  return 0
+}
+lead() {  # «Modo ............ » : etiqueta con puntos hasta el ancho dado (se lee mejor el valor)
+  local s="$1" n=$2 k
+  k=$(( n - $(ancho "$s") - 2 )); (( k < 2 )) && k=2
+  printf '%s %s%s%s ' "$s" "$DIM" "$(printf '%*s' "$k" '' | tr ' ' '.')" "$R"
 }
 
 ask_num() {  # máximo, índice por defecto → índice elegido (-1 = volver)
