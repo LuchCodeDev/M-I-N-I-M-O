@@ -36,7 +36,7 @@ apply_files() {
   rm -f "$HOME/.cache/plasma_theme_minimo"* 2>/dev/null || true
 
   local HI="$D/icons/hicolor/scalable/apps"
-  rm -f "$D/wallpapers/Minimo/"minimo* "$HI/"minimo-menu-*
+  rm -f "$D/wallpapers/Minimo/"minimo* "$HI/"minimo-menu-* "$D/icons/hicolor/256x256/apps/"minimo-menu-*
   WALL=""
   if [[ "$S_FONDO" != actual ]]; then
   WALL="$D/wallpapers/Minimo/minimo-$S_MODO-$WALL_KEY-${ACCHEX#\#}.svg"   # nombre único: Plasma recarga
@@ -58,10 +58,10 @@ apply_files() {
     for k in normal dev juegos multimedia; do write_file "$HI/minimo-entorno-$k-$ENT_STAMP.svg" "ent.icon-$k.svg"; done
   fi
 
-  if [[ "$S_ICONO" == cuadricula ]]; then
-    LAUNCHER_ICON="view-app-grid-symbolic"
-  elif [[ "$S_ICONO" == distro ]]; then
+  if [[ "$S_ICONO" == distro ]]; then
     LAUNCHER_ICON=$(distro_logo)
+  elif [[ "$S_ICONO" != gato ]]; then
+    icono_png
   else
     # ícono con nombre propio: Plasma lo recolorea con el acento (también en modo automático)
     LAUNCHER_ICON="minimo-menu-$S_ICONO-$S_MODO-${ACCHEX#\#}-${GATO_HEX#\#}-$(date +%s)"
@@ -70,14 +70,27 @@ apply_files() {
   fi
   return 0
 }
+icono_png() {  # una de las imágenes del menú: va a hicolor/256x256 (Plasma la escala a la barra)
+  local dir="$D/icons/hicolor/256x256/apps" f png="menu-$S_ICONO.png" color=""
+  if [[ " $SILUETAS " == *" $S_ICONO "* ]]; then           # silueta: en blanco o negro, como el gato
+    color="-$ICONO_TINTA"; [[ "$ICONO_TINTA" == blanco ]] && png="menu-blanco-$S_ICONO.png"
+  fi
+  LAUNCHER_ICON="minimo-menu-$S_ICONO$color-$(date +%s)"   # nombre nuevo cada vez: Plasma no reutiliza la caché
+  f="$dir/$LAUNCHER_ICON.png"
+  mkdir -p "$dir"
+  payload "$png" > "$f"
+  rm -f "$HOME/.cache/icon-cache.kcache"
+  # sin el índice de hicolor, Plasma no busca en esa carpeta: entonces, la ruta del archivo
+  if [[ ! -f /usr/share/icons/hicolor/index.theme && ! -f "$D/icons/hicolor/index.theme" ]]; then LAUNCHER_ICON=$f; fi
+  return 0
+}
 
-JOST_URL="https://raw.githubusercontent.com/google/fonts/main/ofl/jost/Jost%5Bwght%5D.ttf"
 apply_downloads() {
   FONT="$D/fonts/Minimo/Jost.ttf"
   if [[ "$S_FUENTE" == minimo && ! -s "$FONT" ]]; then
     mkdir -p "$D/fonts/Minimo"
     if is_ttf "$TMPROOT/muestra/Jost.ttf"; then cp "$TMPROOT/muestra/Jost.ttf" "$FONT"   # la de la muestra
-    else say "Descargando fuente Jost"; fetch "$JOST_URL" "$FONT" || true; fi
+    else say "Descargando fuente Jost"; descargar jost "$FONT" || true; fi
     if [[ -s "$FONT" && $(stat -c%s "$FONT") -gt 50000 ]] && [[ "$(head -c4 "$FONT" | od -An -tx1 | tr -d ' \n')" == 00010000 ]]; then
       fc-cache -f "$D/fonts" >/dev/null 2>&1 || true
       mark_download jost
@@ -101,11 +114,12 @@ apply_downloads_papirus() {  # Papirus y papirus-folders (en tu carpeta personal
   elif [[ ! -d "$D/icons/Papirus-Dark" ]]; then
     say "Descargando iconos Papirus (una sola vez)"
     local TMP="$TMPROOT/papirus"; mkdir -p "$TMP"
-    if fetch "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme/archive/refs/heads/master.tar.gz" "$TMP/p.tgz"; then
-      tar -xzf "$TMP/p.tgz" -C "$TMP" --wildcards '*/Papirus/*' '*/Papirus-Dark/*' 2>/dev/null || true
-      if [[ -d "$TMP/papirus-icon-theme-master/Papirus-Dark" ]]; then
+    if descargar papirus "$TMP/p.tgz"; then
+      mkdir -p "$TMP/src"
+      tar -xzf "$TMP/p.tgz" -C "$TMP/src" --strip-components=1 --wildcards '*/Papirus/*' '*/Papirus-Dark/*' 2>/dev/null || true
+      if [[ -d "$TMP/src/Papirus-Dark" && -d "$TMP/src/Papirus" ]]; then
         mkdir -p "$D/icons"
-        cp -r "$TMP/papirus-icon-theme-master/Papirus" "$TMP/papirus-icon-theme-master/Papirus-Dark" "$D/icons/"
+        cp -r "$TMP/src/Papirus" "$TMP/src/Papirus-Dark" "$D/icons/"
         mark_download papirus
       fi
     fi
@@ -114,7 +128,7 @@ apply_downloads_papirus() {  # Papirus y papirus-folders (en tu carpeta personal
   local PF="$HOME/.local/bin/papirus-folders"
   if [[ -d "$D/icons/Papirus-Dark" && ! -x "$PF" ]]; then
     mkdir -p "$HOME/.local/bin"
-    if fetch "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/master/papirus-folders" "$PF"; then
+    if descargar papirus-folders "$PF"; then     # se ejecuta: commit fijado y sha256
       chmod +x "$PF"; mark_download papirus-folders
     fi
   fi
@@ -145,7 +159,6 @@ mononoki_family() {  # familia de Mononoki instalada: la oficial o la Nerd Font 
   fi
   return 0
 }
-MONONOKI_URL="https://github.com/madmalik/mononoki/releases/download/1.6/mononoki.zip"
 mononoki_zip() {  # el Mononoki.zip que esté junto a minimo.sh (oficial o Nerd Font); vacío si no hay
   local z
   for z in "${MINIMO_ROOT:-}/Mononoki.zip" "$(dirname -- "${BASH_SOURCE[-1]:-$0}")/Mononoki.zip"; do
@@ -162,7 +175,7 @@ install_mononoki() {  # tipografía de la terminal: Mononoki (licencia OFL)
   if [[ -n "$zip" ]]; then unzip_ttf "$zip" "$dir" '*mononoki-*.ttf' '*MononokiNerdFontMono-*.ttf'; fi
   if [[ -z "$(mononoki_family)" ]]; then   # sin zip o sin Mononoki dentro: la versión oficial
     zip="$TMPROOT/muestra/mononoki.zip"     # si ya se bajó para la muestra, no se baja otra vez
-    if [[ -s "$zip" ]] || { mkdir -p "$TMPROOT/muestra"; fetch "$MONONOKI_URL" "$zip"; }; then
+    if [[ -s "$zip" ]] || { mkdir -p "$TMPROOT/muestra"; descargar mononoki "$zip"; }; then
       unzip_ttf "$zip" "$dir" '*mononoki-*.ttf'
     fi
   fi

@@ -62,12 +62,15 @@ animaciones, la tipografía, la terminal y los sonidos. Puedes deshacerlo en cua
   título toman el tono, y los detalles de acento, tu acento (también el Automático).
 - **Botones de ventana:** los de KDE (o los del tema), círculos de color o íconos discretos en gris, sin círculos.
 - **Bordes de color en las ventanas:** una línea fina, sin brillo, según el tema, del color de
-  acento o del color que elijas (también `#RRGGBB`). Funciona con cualquier tema.
+  acento o del color que elijas (también `#RRGGBB`). Funciona con cualquier tema. También en
+  **arcoíris** (colores suaves que rodean la ventana, quietos o girando) y con un **parpadeo suave**,
+  solo en la ventana activa; para eso Minimo compila su propia versión del efecto, si aceptas.
 - **Cursor:** el Breeze de KDE o el que ya tienes.
 - **Dolphin y Konsole minimalistas.**
 - **Barras:** una barra flotante abajo, o barra superior con dock.
-- **Ícono del menú de inicio:** logo de tu distribución, gato, terminal, hexágono, montaña,
-  órbita, rombo o cuadrícula.
+- **Ícono del menú de inicio:** el logo de tu distribución, un gato (blanco o negro) o una de 21
+  imágenes: logotipos de Arch, Debian, Fedora, Linux (Tux), Mandriva, Mint, openSUSE, Red Hat,
+  Ubuntu, Windows y Zorin, en silueta (blanca o negra) o a color.
 - **Menú de inicio y buscador (Alt+Espacio) compactos**, sin búsquedas web.
 - **Animaciones propias** (Minimo o Minimo ágil), las de KDE o ninguna.
 - **Tipografía:** [Jost](https://fonts.google.com/specimen/Jost) para el escritorio y
@@ -79,7 +82,8 @@ animaciones, la tipografía, la terminal y los sonidos. Puedes deshacerlo en cua
   y el mismo fondo.
 - **Reversible:** antes de cambiar nada, guarda una copia de tu configuración.
 - **Sin `sudo`:** todo se guarda en tu carpeta personal. La única excepción es opcional: instalar
-  el efecto de KWin que dibuja los bordes, y solo si respondes `s` (ver [Bordes](#configuración)).
+  el efecto de KWin que dibuja los bordes (o compilar su versión animada), y solo si respondes `s`
+  (ver [Bordes](#configuración)).
 - **Español o inglés**, según el idioma de tu sistema.
 
 *Próximamente: temas de cursor.*
@@ -164,7 +168,7 @@ Minimo necesita **KDE Plasma 6**. En Plasma 5 se detiene sin cambiar nada.
 |---|---|
 | Botones de ventana en círculo y decoración de los temas | El motor de decoraciones Aurorae: `kwin-style-aurorae` en Kubuntu, `aurorae` en Arch y Fedora. Si falta, Minimo te avisa y deja los botones de KDE. |
 | Bordes de color en las ventanas | El efecto de KWin [Rounded Corners](https://github.com/matinlotfali/KDE-Rounded-Corners) (ver abajo). Si falta, Minimo te ofrece instalarlo o te dice qué comando usar, y guarda tu elección. |
-| Descargar Orchis, Graphite o Gently Color | `curl` o `wget`; para Gently Color, mejor también `git` (baja unos 6 MB en vez de 230 MB). |
+| Descargar Orchis, Graphite o Gently Color | `curl` o `wget` (y `sha256sum`, de coreutils, para comprobar cada descarga). Gently Color baja unos 31 MB. |
 | Que Orchis, Graphite y Gently Color tomen el modo, el tono y el acento (recolorear) | `python3`. Si no está, el tema se instala igual pero conserva algunos de sus colores. |
 | Íconos Papirus y color de carpetas | `papirus-icon-theme`. Si no lo tienes, Minimo lo descarga en tu carpeta personal (necesita unos 800 MB libres). |
 | Descargar Jost, Mononoki, los íconos (Papirus, Colloid, Tela Circle o Kora) y fastfetch | `curl` o `wget` |
@@ -217,6 +221,59 @@ paru -S --needed kwin-effect-rounded-corners-git
 En otras distribuciones, sigue las instrucciones del
 [repositorio del efecto](https://github.com/matinlotfali/KDE-Rounded-Corners).
 
+**Bordes en arcoíris o con parpadeo (opcional).** Los paquetes de arriba no saben animar el borde:
+para eso Minimo compila una versión modificada de KDE-Rounded-Corners (el código del autor en un
+commit fijo, más el parche [`assets/rounded-corners/minimo-animado.patch`](assets/rounded-corners/minimo-animado.patch)).
+Te muestra los comandos y pregunta `¿Continuar? Te pedirá tu contraseña. [s/N]`; solo con `s` los
+ejecuta, y `sudo` te pide la contraseña en la terminal. Si tenías el paquete del PPA, Copr o AUR,
+primero lo quita (las dos versiones no pueden convivir). Necesita estas herramientas, que instala
+en el mismo paso:
+
+| Distribución | Paquetes para compilar |
+|---|---|
+| Kubuntu, Ubuntu y KDE neon | `git cmake g++ make extra-cmake-modules kwin-dev qt6-base-private-dev qt6-base-dev-tools libkf6kcmutils-dev libdrm-dev gettext`; en X11, también `kwin-x11-dev` |
+| Fedora | `git cmake gcc-c++ make extra-cmake-modules kwin-devel kf6-kconfigwidgets-devel libepoxy-devel kf6-kcmutils-devel kf6-ki18n-devel qt6-qtbase-private-devel wayland-devel libdrm-devel`; en X11, también `kwin-x11-devel` |
+| Arch y derivadas | `git cmake extra-cmake-modules base-devel vulkan-headers`; en X11, también `kwin-x11` |
+
+Por ejemplo, en Kubuntu con Wayland y el paquete del PPA instalado, Minimo ejecuta:
+
+```bash
+sudo apt remove -y kwin-effect-roundcorners
+sudo apt install -y git cmake g++ make extra-cmake-modules kwin-dev qt6-base-private-dev qt6-base-dev-tools libkf6kcmutils-dev libdrm-dev gettext
+git clone -q https://github.com/matinlotfali/KDE-Rounded-Corners.git ~/.cache/minimo/efecto-bordes/src
+git -C ~/.cache/minimo/efecto-bordes/src checkout -q -f ad2247d8aff70db42d6485ffa767172db565bec1
+git -C ~/.cache/minimo/efecto-bordes/src clean -q -f -d -x
+git -C ~/.cache/minimo/efecto-bordes/src apply ~/.cache/minimo/efecto-bordes/minimo-animado.patch
+cmake -S ~/.cache/minimo/efecto-bordes/src -B ~/.cache/minimo/efecto-bordes/src/build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+cmake --build ~/.cache/minimo/efecto-bordes/src/build -j
+sudo cmake --install ~/.cache/minimo/efecto-bordes/src/build
+```
+
+En X11, la compilación añade `-DKWIN_X11=ON`. Solo la instalación final usa `sudo`; el código y la
+compilación quedan en `~/.cache/minimo/efecto-bordes/`. En otras distribuciones, Minimo no compila:
+te enlaza las instrucciones del autor. En Fedora el paquete anterior se quita con `sudo rpm -e`, y en
+Arch con `sudo pacman -R` (sin `-c` ni `-s`): los dos quitan exactamente ese paquete, o nada si otro lo
+necesita.
+
+Antes de cada paso con `sudo`, Minimo comprueba que no rompa nada:
+
+- **`apt remove` y `apt install`:** primero los simula (`apt-get -s`, sin contraseña). Si quitarían
+  cualquier otro paquete, no se ejecutan y Minimo te dice cuál.
+- **`cmake --install`:** primero instala en una carpeta de prueba de tu usuario, sin `sudo`, y revisa
+  la lista. Si algún archivo cae fuera de `/usr` o ya pertenece a otro paquete (`dpkg -S`,
+  `rpm -qf` o `pacman -Qo`), no instala nada.
+- Si algo no cuadra o un paso falla, la instalación de Minimo sigue y el borde se ve fijo.
+
+**Después de actualizar Plasma** hay que volver a compilar el efecto. KWin solo carga efectos
+compilados para su versión exacta: antes de abrir el plugin compara la versión que lleva grabada
+(`org.kde.kwin.EffectPluginFactory` + la versión de KWin) y, si no coincide, lo salta sin cargarlo.
+Así que una actualización deja el borde sin animar, pero no hace fallar a KWin. Minimo anota la versión de KWin y, al iniciar sesión, te avisa con una
+notificación si cambió. Entonces ejecuta:
+
+```bash
+bash minimo.sh --reconstruir-efecto
+```
+
 ## Instalación
 
 ```bash
@@ -238,6 +295,7 @@ bash minimo.sh --reconfigurar   # cambiar solo algunas opciones
 bash minimo.sh --restaurar      # volver a tu configuración de antes de Minimo
 bash minimo.sh --fabrica        # restablecer KDE Plasma como recién instalado
 bash minimo.sh --instalar       # ir directo al asistente de instalación
+bash minimo.sh --reconstruir-efecto   # volver a compilar los bordes animados tras actualizar Plasma
 bash minimo.sh --help           # todas las opciones sin menú (--acento, --fondo, --si…)
 ```
 
@@ -302,7 +360,7 @@ muestra del color):
    Escritorio
     10  Barras .................. Una barra flotante
     11  Entornos de escritorio .. No
-    12  Ícono del menú .......... Montaña
+    12  Ícono del menú .......... Logo de tu distribución
     13  Menú de inicio .......... Minimo
     14  Buscador ................ Minimo
     15  Animaciones ............. Minimo
@@ -335,13 +393,13 @@ Los cambios se aplican al momento. Si algo no se actualiza, **cierra sesión y v
 | 4b | Color de las carpetas | `--carpetas` | **`acento`**, `original` (el del pack), `azul`, `rojo`, `verde`, `amarillo`, `naranja`, `morado`, `cian`, `grisazul`, `gris` (y `actual`, como antes: igual que `--iconos actual`) |
 | 5 | Tema del escritorio | `--tema` | **`minimo`** (Breeze con las tareas redondeadas de Minimo), `orchis`, `graphite`, `gently` (Gently Color) |
 | 6 | Botones de ventana | `--botones` | **`breeze`** (los de KDE, o los del tema si elegiste uno), `color` (círculos de color), `discreto` (íconos grises, sin círculos) |
-| 7 | Bordes de ventana | `--bordes` | **`no`** (como KDE), `tema` (a juego con el modo y el tono), `acento`, un color del acento (`azul`, `verde`, `rojo`…) o uno propio (`#5e81ac`) |
+| 7 | Bordes de ventana | `--bordes`, `--arcoiris`, `--parpadeo` | **`no`** (como KDE), `tema` (a juego con el modo y el tono), `acento`, un color del acento (`azul`, `verde`, `rojo`…), uno propio (`#5e81ac`) o `arcoiris`. Con arcoíris, su movimiento: **`estatico`**, `lento` (una vuelta cada 20 s), `medio` (8 s) o `rapido` (3 s). Con cualquier color, la animación: **`no`** (fijo) o `si` (parpadeo suave, cada 4 s) |
 | 8 | Cursor | `--cursor` | **`breeze`** (el de KDE), `actual` (mantener el tuyo) |
 | 9 | Dolphin | `--dolphin` | **`minimal`** (barra superior simple, con título), `kde` |
 | 10 | Barras | `--barras` | **`una`** (barra flotante abajo), `dos` (barra superior y dock) |
 | 11 | Entornos de escritorio | `--entornos` | **`no`**, `si` |
-| 12 | Ícono del menú | `--icono` | `distro`, `gato`, `terminal`, `hexagono`, **`montana`**, `orbita`, `rombo`, `cuadricula` |
-| 12b | Color del gato | `--gato` | **`auto`**, `blanco`, `negro` |
+| 12 | Ícono del menú | `--icono` | **`distro`** (el logo de tu distribución), `gato` o una imagen: `arch`, `arch-color`, `debian`, `fedora`, `linux`, `linux-color`, `linux2`, `linux3`, `mandriva`, `mint`, `mint-colot`, `nube-linux`, `opensuce`, `opensuce-color`, `redhat`, `redhat-color`, `ubuntu`, `ubuntu-color`, `windows`, `windows-color`, `zorin`. Las de versiones anteriores (`terminal`, `hexagono`, `montana`, `orbita`, `rombo`, `cuadricula`) pasan a `distro` |
+| 12b | Color del ícono (el gato y las siluetas) | `--color-icono` (o `--gato`, como antes) | **`automatico`** (o `auto`: blanco en modo oscuro, negro en modo claro), `blanco`, `negro` |
 | 13 | Menú de inicio | `--menu` | **`minimal`**, `kde` |
 | 14 | Buscador | `--buscador` | **`minimal`**, `kde` |
 | 15 | Animaciones | `--animaciones` | **`minimo`**, `minimo_agil`, `kde`, `ninguna` |
@@ -376,6 +434,16 @@ instalan en tu carpeta personal con nombres de Minimo. Si la descarga falla, Min
 con su propio tema. No se instalan el esquema de colores, Kvantum, SDDM, la pantalla de inicio, los
 iconos ni los fondos del tema: el aspecto general sigue siendo el de Minimo.
 
+**Ícono del menú (paso 12).** El logo de tu distribución (recomendado) toma el que declara el
+sistema. El gato y las 14 siluetas (Arch, Debian, Fedora, Linux, Linux 2, Linux 3, Mandriva, Mint,
+Nube Linux, openSUSE, Red Hat, Ubuntu, Windows y Zorin) tienen además **Color del ícono**:
+Automático (blanco en modo oscuro, negro en modo claro; el recomendado), Blanco o Negro. Con
+Automático, al cambiar de modo en Reconfigurar el ícono cambia con él. Las de color se usan tal
+cual y no preguntan el color. Las imágenes son PNG que Minimo lleva dentro (`assets/icons/menu/`
+y, en blanco, `assets/icons/menu/blanco/`) y copia a `~/.local/share/icons/hicolor/256x256/apps/`;
+Plasma las escala al tamaño de la barra. Si tenías un ícono que ya no está (terminal, hexágono, montaña,
+órbita, rombo o cuadrícula), Minimo usa el logo de tu distribución.
+
 **Bordes (paso 7).** Los dibuja el efecto de KWin *Rounded Corners*, que se instala aparte (ver
 [Requisitos](#requisitos)): una línea de 1,5 px en la ventana activa y de 1 px, más suave, en las
 demás; no se dibuja en ventanas maximizadas, en mosaico ni a pantalla completa. «Según el tema» usa
@@ -396,6 +464,21 @@ cerrar sesión y volver a entrar. Sin menú (`--si`), Minimo nunca usa `sudo` a 
 `--instalar-efecto`. Al restaurar (`--restaurar` o `--fabrica`) el paquete no se desinstala;
 Minimo te muestra el comando para quitarlo (por ejemplo, `sudo apt remove kwin-effect-roundcorners`).
 
+**Arcoíris y parpadeo.** En la lista de colores, **5 Arcoíris** pinta el borde con colores suaves
+que rodean la ventana; después eliges su movimiento: **Estático** (recomendado), **Lento**,
+**Medio** o **Rápido**. Para cualquier color (no para «No, como KDE») sigue **Animación del borde**:
+**Fijo** (recomendado) o **Parpadeo suave**, que se enciende y se apaga despacio cada 4 s. Solo la
+ventana activa se anima; las demás quedan quietas. En Reconfigurar se ve así:
+`Bordes de ventana ....... Arcoíris · lento · parpadeo suave` o `Color de acento · fijo`.
+
+Estas animaciones necesitan la versión del efecto que compila Minimo (ver
+[Requisitos](#requisitos)). Si no está, Minimo te muestra los comandos y pregunta antes de
+compilar; si dices que no o la compilación falla, tu elección queda guardada, la instalación sigue y,
+mientras tanto, el borde se ve fijo con el efecto normal (el arcoíris, del color de acento). Sin menú,
+solo compila si añades `--instalar-efecto`; si no, te dice que ejecutes
+`bash minimo.sh --reconstruir-efecto`. Si vuelves a un borde fijo, Minimo devuelve las claves de la
+animación a «no» y quita el aviso de inicio de sesión.
+
 ### Sin menú (para scripts o para repetir una configuración)
 
 Las opciones que no indiques se preguntan en el asistente. Con `--si`, Minimo no pide
@@ -406,7 +489,7 @@ contraseña en la terminal).
 ```bash
 # Oscuro, tono azul, acento dorado, dos barras y monitor completo a la derecha
 bash minimo.sh --modo oscuro --tono azul --acento dorado --fondo azul --carpetas acento \
-  --botones color --barras dos --icono gato --gato auto \
+  --botones color --barras dos --icono gato --color-icono automatico \
   --widgets reloj,cpu,ram,gpu,disco,procesos,encendido --lado derecha \
   --entornos no --sonidos cristal --si
 
@@ -416,10 +499,12 @@ bash minimo.sh --reconfigurar --tema orchis --bordes acento --si
 bash minimo.sh --reconfigurar --iconos tela --carpetas verde --bordes '#5e81ac' --si
 # Lo mismo, instalando el efecto de los bordes si falta (sudo pedirá tu contraseña)
 bash minimo.sh --reconfigurar --bordes acento --instalar-efecto --si
+# Bordes en arcoíris que giran despacio y parpadean, compilando el efecto si falta
+bash minimo.sh --reconfigurar --bordes arcoiris --arcoiris lento --parpadeo si --instalar-efecto --si
 
 # Claro y sobrio, con una sola barra
 bash minimo.sh --modo claro --acento azul --fondo verde --botones discreto \
-  --barras una --icono montana --widgets reloj,cpu,ram,disco --si
+  --barras una --icono debian --widgets reloj,cpu,ram,disco --si
 
 # Cambiar solo el acento de una instalación existente
 bash minimo.sh --reconfigurar --acento verde --si
@@ -475,12 +560,18 @@ Después de restaurar, **cierra sesión y vuelve a entrar** para ver el cambio c
 
 Si Minimo instaló el efecto Rounded Corners, el paquete **no se desinstala**: al restaurar, Minimo
 te muestra el comando para quitarlo (por ejemplo, `sudo apt remove kwin-effect-roundcorners`).
+Si compiló su versión animada, tampoco la quita: te muestra este comando, que borra exactamente los
+archivos que instaló (la lista la guarda CMake al instalar), y no lo ejecuta por ti:
+
+```bash
+sudo xargs rm -f < ~/.cache/minimo/efecto-bordes/src/build/install_manifest.txt
+```
 
 ## Qué archivos toca
 
 Todo queda dentro de tu carpeta personal. Minimo nunca escribe en `/usr` por su cuenta: la única
-excepción es el efecto de los bordes, que instala tu gestor de paquetes con `sudo` y solo si
-respondes `s` (o usas `--instalar-efecto`).
+excepción es el efecto de los bordes, que instala tu gestor de paquetes (o `sudo cmake --install`,
+para la versión animada) solo si respondes `s` (o usas `--instalar-efecto`).
 
 - **Configuración de KDE** en `~/.config/`: `kdeglobals`, `kwinrc`, `plasmashellrc`,
   `plasma-org.kde.plasma.desktop-appletsrc`, `konsolerc`, `dolphinrc`, `krunnerrc`, `kcminputrc`,
@@ -501,20 +592,29 @@ respondes `s` (o usas `--instalar-efecto`).
   - `fonts/Minimo/` (Jost y Mononoki)
   - `sounds/minimo-*`
   - `icons/` (Papirus, si lo descarga; `MinimoColloid*`, `MinimoTela*` o `MinimoKora` si elegiste
-    otro pack; y los íconos del menú y de los entornos)
+    otro pack; los íconos de los entornos y el del menú: el gato en `hicolor/scalable/apps/`, las
+    imágenes en `hicolor/256x256/apps/`, como `minimo-menu-*`)
   - `wallpapers/Minimo/`
   - `minimo/`: `terminal.sh`, la configuración del resumen (`fastfetch.plantilla` y
     `fastfetch.jsonc`), `bin/fastfetch` si lo descargó, y los scripts `fondo-vigia.sh` y
     `ajuste-inicial.sh`
 - **Temas y packs de íconos descargados** en `~/.cache/minimo/temas/` y `~/.cache/minimo/iconos/`
   (para no volver a bajarlos al reconfigurar).
-- **Bordes de ventana** en `kwinrc`: el grupo `[Round-Corners]` y la clave
+- **Bordes de ventana** en `kwinrc`: el grupo `[Round-Corners]` (con `OutlineRainbow`,
+  `OutlineRainbowPeriod`, `OutlineRainbowSaturation`, `OutlinePulse`, `OutlinePulsePeriod`,
+  `OutlinePulseMin` y `AnimateInactiveOutline` para el arcoíris y el parpadeo) y la clave
   `kwin4_effect_shapecornersEnabled` de `[Plugins]`.
+- **Efecto animado de los bordes**, solo si aceptaste compilarlo: el código, el parche y la
+  compilación en `~/.cache/minimo/efecto-bordes/`, y la versión de KWin con la que se compiló en
+  `~/.config/minimo/efecto-bordes.conf`.
 - **`~/.local/bin/papirus-folders`**, solo si Minimo tuvo que descargarlo para cambiar el color
   de las carpetas.
 - **Inicio automático** en `~/.config/autostart/`:
   - `minimo-dolphin.desktop` deja Dolphin cargado para que abra al instante.
   - `minimo-ajuste-inicial.desktop` se ejecuta una sola vez y después se borra.
+  - `minimo-efecto-bordes.desktop`, solo con bordes animados: al iniciar sesión, si Plasma se
+    actualizó, avisa que hay que ejecutar `bash minimo.sh --reconstruir-efecto` (con
+    `~/.local/share/minimo/efecto-vigia.sh`; no compila ni pide contraseñas).
 - **Servicio de usuario** en `~/.config/systemd/user/`: `minimo-fondo.path` y
   `minimo-fondo.service` conservan el reloj y los widgets si cambias el fondo con «Establecer como
   fondo», y pasan el fondo de un entorno a los demás. Recuerdan el último fondo repartido en
@@ -530,6 +630,10 @@ pulsa Ctrl+H para verla. Solo existe si eliges un fondo de Minimo y no «Mantene
 | «No encuentro Plasma en ejecución» | Ejecuta Minimo desde una terminal dentro de tu sesión de Plasma, no por SSH ni desde otro escritorio. |
 | «Tu Plasma no tiene el motor de decorados Aurorae» | Instala `kwin-style-aurorae` (o `aurorae`) y vuelve a elegir **Reconfigurar**. |
 | «Falta el efecto «Rounded Corners» de KWin» | Vuelve a elegir los bordes en **Reconfigurar** (opción 7) y responde `s` para que Minimo lo instale, o instala tú el paquete que te muestra (ver [Requisitos](#requisitos)). Luego cierra sesión y vuelve a entrar. Tu elección de bordes ya está guardada. |
+| El arcoíris o el parpadeo dejaron de verse (o aparece el aviso «Plasma se actualizó») | Plasma se actualizó y KWin ya no carga el efecto que compiló Minimo. Ejecuta `bash minimo.sh --reconstruir-efecto`, responde `s` y cierra sesión. |
+| «No se pudo compilar o instalar el efecto» | Mira el comando que falló (suele faltar un paquete o la conexión). Tu elección está guardada; vuelve a intentarlo con `bash minimo.sh --reconstruir-efecto`. |
+| «La descarga de «…» no coincide con la huella esperada (sha256)» | El archivo que llegó no es el que Minimo tiene fijado (una red que lo altera o un cambio en GitHub). Minimo lo borra y sigue sin él. Vuelve a intentarlo más tarde; si se repite, avisa en el repositorio. |
+| «Minimo se detuvo a mitad (en «…»)» | Se cortó (Ctrl-C, un error, la ventana cerrada). Tu configuración de antes ya estaba guardada: vuelve a ejecutar Minimo para terminar, o `bash minimo.sh --restaurar` para volver atrás. Si Plasma se había detenido, Minimo lo vuelve a arrancar al salir. |
 | «No se pudo descargar el tema» | Comprueba tu conexión y vuelve a elegir el tema en **Reconfigurar**. Mientras tanto se usa el de Minimo. |
 | «No se pudieron descargar los íconos…; se usará Papirus» | Comprueba tu conexión y vuelve a elegir el pack en **Reconfigurar** (opción 4). |
 | La barra de título no cambia después de elegir un tema o de cambiar el tono o el acento | KWin guarda la decoración de las ventanas mientras dura la sesión. Cierra sesión y vuelve a entrar. |
@@ -541,6 +645,29 @@ pulsa Ctrl+H para verla. Solo existe si eliges un fondo de Minimo y no «Mantene
 | Konsole o Dolphin no cambian de aspecto | Ciérralos del todo, o cierra sesión y vuelve a entrar: al cerrarse guardan su disposición anterior. |
 | Una opción da «Valor no válido» | Comprueba cómo se escribe en la tabla de [Configuración](#configuración). Por ejemplo, es `discreto` y no `discretos`. |
 | El asistente se ve cortado | La lista de Reconfigurar cabe en 80 columnas; algunas descripciones son más largas. Agranda la terminal a 100 columnas o más. |
+
+## Seguridad
+
+- **Nunca como root.** Con `sudo bash minimo.sh` (o como root) se niega antes de tocar nada.
+- **Solo tu carpeta personal.** Escribe en `~/.config`, `~/.local` y `~/.cache`. La única excepción
+  es el efecto de los bordes, con `sudo`, y solo si respondes `s` o usas `--instalar-efecto` (ver
+  [Requisitos](#requisitos), con las comprobaciones previas).
+- **Copia antes del primer cambio.** `--restaurar` devuelve tus archivos tal cual estaban, byte a
+  byte, y quita lo que Minimo creó, carpetas vacías incluidas. Quedan solo la copia
+  `~/.config/minimo-backup/` (para poder restaurar otra vez) y el archivo de bloqueo
+  `~/.cache/minimo.lock`. Restaurar dos veces, o sin copia, no hace nada. `--fabrica` mueve tu
+  configuración a `~/kde-respaldo-<fecha>`, nunca encima de otro respaldo; solo borra cachés.
+- **Descargas fijadas.** Cada descarga apunta a un commit o a una versión publicada, y se comprueba
+  su sha256 (`lib/descargas.sh`) antes de usarla. Esto incluye el `install.sh` de Colloid y Tela
+  Circle, `papirus-folders` y fastfetch, que se ejecutan. Los enlaces simbólicos que salen del
+  paquete se borran. Los SVG se recolorean con expresiones regulares (`python3 -I`), sin un
+  analizador XML que resuelva entidades externas.
+- **Si se corta a mitad,** Plasma (y los atajos, al restablecer) vuelven a arrancar, y Minimo dice
+  cómo seguir.
+- **Los servicios en segundo plano no se quedan corriendo.** `minimo-fondo` se despierta solo cuando
+  Plasma guarda el escritorio, termina enseguida, no vuelve a llamar a Plasma si no hay nada que
+  repartir, y sale sin hacer nada si Plasma no está. El aviso de los bordes se ejecuta una vez al
+  iniciar sesión.
 
 ## Desarrollo
 
@@ -573,6 +700,12 @@ GitHub Actions ejecuta lo mismo en cada push (`.github/workflows/ci.yml`).
 - Lo que Minimo deja corriendo en segundo plano se lanza con `9>&-`, para que no herede el
   bloqueo de «una sola ejecución».
 
+**Para actualizar una descarga** (un tema, un pack de íconos, fastfetch…): en `lib/descargas.sh`
+cambia el commit (o la versión) de su URL, bájala y anota su `sha256sum`. Comprueba que el contenido
+sigue teniendo lo que Minimo espera (`make test`) y, si trae un script que se ejecuta (`install.sh`,
+`papirus-folders`), léelo antes. Nunca uses una rama (`main`, `master`) ni `latest`: la prueba
+`seguridad_descargas_fijadas` lo impide.
+
 **Para añadir o cambiar una plantilla:**
 
 1. Crea o edita el archivo en `assets/`.
@@ -580,6 +713,14 @@ GitHub Actions ejecuta lo mismo en cada push (`.github/workflows/ci.yml`).
 3. Úsalo desde el código con `write_file "$destino" nombre` (o `payload nombre`).
 4. Si usa un marcador nuevo (`__ALGO__`), añádelo a `write_file` en `lib/render.sh`.
    `make test` falla si queda algún marcador sin reemplazar.
+5. Las imágenes `.png` (como los íconos del menú en `assets/icons/menu/`) viajan en base64 dentro
+   de `dist/minimo.sh`; escríbelas con `payload nombre > "$destino"`, nunca con `write_file`.
+   Para sumar un ícono del menú: copia el PNG (cuadrado, de 512 px como mucho) a
+   `assets/icons/menu/`, añade `menu-<clave>.png` al MANIFEST y la línea `<clave>|Nombre|…` en
+   `LAUNCHERS`. Si es una silueta negra, súmala a `NEGROS` en `tools/iconos_blancos.py` y a
+   `SILUETAS` en `lib/options.sh`, crea su versión blanca con `python3 -I tools/iconos_blancos.py`
+   (solo la biblioteca estándar: mismo tamaño, mismo alfa, todo en blanco) y añade
+   `menu-blanco-<clave>.png` al MANIFEST. `make test` comprueba que el alfa sea idéntico.
 
 **Para añadir una opción:**
 
@@ -599,8 +740,9 @@ Los cambios de cada versión están en [CHANGELOG.md](CHANGELOG.md).
 
 Minimo es un script que configura Plasma; el arte de los temas, los íconos, las tipografías y el
 efecto de los bordes es de sus autores. **Minimo no los redistribuye:** los descarga de sus
-repositorios oficiales en tu equipo, cuando los eliges (o te dice cómo instalarlos), y cada uno
-mantiene su licencia. Las vistas previas de [Capturas](#capturas) (`docs/temas.png`,
+repositorios oficiales en tu equipo (de un commit o una versión fija, comprobada con sha256), cuando los eliges (o te dice cómo instalarlos), y cada uno
+mantiene su licencia. La única excepción es el parche de Minimo para el efecto de los bordes
+(`assets/rounded-corners/`), que modifica KDE-Rounded-Corners y por eso es GPL-3.0. Las vistas previas de [Capturas](#capturas) (`docs/temas.png`,
 `docs/iconos.png` y `docs/bordes.png`) contienen arte de estos proyectos, bajo sus licencias.
 
 | Proyecto | Autor | Licencia | Para qué lo usa Minimo |
@@ -614,7 +756,7 @@ mantiene su licencia. Las vistas previas de [Capturas](#capturas) (`docs/temas.p
 | [Colloid-icon-theme](https://github.com/vinceliuice/Colloid-icon-theme) | vinceliuice (Vince Liuice) | GPL-3.0 | Íconos Colloid (se descargan). |
 | [Tela-circle-icon-theme](https://github.com/vinceliuice/Tela-circle-icon-theme) | vinceliuice (Vince Liuice) | El repositorio no incluye archivo de licencia; su `AUTHORS` cita como fuentes Tela, Numix Circle, Papirus y Paper | Íconos Tela Circle (se descargan). |
 | [Kora](https://github.com/bikass/kora) | bikass | GPL-3.0 | Íconos Kora (se descargan; Minimo recolorea sus carpetas en tu equipo). |
-| [KDE-Rounded-Corners](https://github.com/matinlotfali/KDE-Rounded-Corners) | Matin Lotfaliei (matinlotfali) | GPL-3.0 | El efecto de KWin que dibuja los bordes de las ventanas (se instala aparte, con tu permiso). |
+| [KDE-Rounded-Corners](https://github.com/matinlotfali/KDE-Rounded-Corners) | Matin Lotfaliei (matinlotfali) | GPL-3.0 | El efecto de KWin que dibuja los bordes de las ventanas (se instala aparte, con tu permiso). Para el arcoíris y el parpadeo, Minimo compila en tu equipo una versión modificada: el código original en el commit `ad2247d`, más el parche [`assets/rounded-corners/minimo-animado.patch`](assets/rounded-corners/minimo-animado.patch), que es una obra derivada y se distribuye bajo la misma GPL-3.0. |
 | [Klassy](https://github.com/paulmcauley/klassy) | Paul A McAuley | Varias licencias libres por archivo (GPL-2.0, GPL-3.0, MIT, BSD-3-Clause, CC0…; carpeta `LICENSES/`) | Inspiración para el contorno fino de las ventanas. No se usa ni se descarga. |
 | [Jost](https://github.com/indestructible-type/Jost) | The Jost Project Authors | SIL Open Font License 1.1 | Tipografía del escritorio (se descarga de [Google Fonts](https://github.com/google/fonts/tree/main/ofl/jost)). |
 | [Mononoki](https://github.com/madmalik/mononoki) | Matthias Tellen | SIL Open Font License 1.1 | Tipografía de la terminal (se descarga, o se usa tu `Mononoki.zip`). |

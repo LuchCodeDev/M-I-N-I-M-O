@@ -3,6 +3,46 @@
 ## Sin publicar
 
 ### Nuevo
+- **Seguridad** (auditoría):
+  - **Descargas fijadas.** Todas las descargas (temas, packs de íconos, Papirus, `papirus-folders`,
+    Jost, Mononoki y fastfetch) apuntan a un commit o a una versión publicada, y se comprueba su
+    sha256 antes de usarlas (`lib/descargas.sh`). Si la huella no coincide, el archivo se borra y
+    Minimo sigue como si no hubiera red. Gently Color ya no usa `git clone` de la rama `main`.
+  - **Pasos con `sudo` del efecto de los bordes.** `apt remove` y `apt install` se simulan antes y
+    no se ejecutan si quitarían otro paquete. En Fedora se quita con `rpm -e`, que es exacto.
+    `cmake --install` se prueba antes en una carpeta de tu usuario y no se ejecuta si pisaría
+    archivos de otro paquete o fuera de `/usr`.
+  - **Si Minimo se corta a mitad** (Ctrl-C o un error), vuelve a arrancar Plasma y los atajos si
+    los había detenido, y explica cómo seguir o restaurar.
+  - **Restaurar** también quita las carpetas vacías que creó Minimo y los enlaces de `systemctl
+    enable` del servicio del fondo, aunque no haya sesión de systemd.
+  - **Restablecer de fábrica** nunca escribe encima de un respaldo anterior.
+  - **Protecciones contra rutas vacías** en los bucles que borran o mueven carpetas.
+- **Siluetas del menú también en blanco** (paso 12): las 14 siluetas negras (Arch, Debian, Fedora,
+  Linux, Linux 2, Linux 3, Mandriva, Mint, Nube Linux, openSUSE, Red Hat, Ubuntu, Windows y Zorin)
+  tienen versión blanca, con el mismo tamaño y la misma transparencia. Al elegir una, el paso
+  **Color del ícono** (como el del gato) ofrece Automático —blanco en modo oscuro, negro en modo
+  claro; el recomendado—, Blanco o Negro; con Automático, el ícono cambia al cambiar de modo.
+  Reconfigurar lo muestra como «Debian · automático». Nueva opción `--color-icono
+  automatico|blanco|negro` (`--gato` sigue valiendo). Las blancas se generan con
+  `tools/iconos_blancos.py`, que solo usa la biblioteca estándar de Python.
+- **Ícono del menú** (paso 12): además del logo de tu distribución (el recomendado) y del gato
+  con su color, 21 imágenes PNG —Arch, Debian, Fedora, Linux (Tux), Mandriva, Mint, openSUSE,
+  Red Hat, Ubuntu, Windows y Zorin, en silueta negra o a color— (`--icono arch`, `--icono
+  ubuntu-color`…). Van incrustadas en `dist/minimo.sh` (en base64) y se instalan en
+  `~/.local/share/icons/hicolor/256x256/apps/`. Se quitan terminal, hexágono, montaña, órbita,
+  rombo y cuadrícula; las configuraciones (y `--icono`) que los usaban pasan al logo de tu
+  distribución, que ahora es también el valor predeterminado.
+- **Bordes en arcoíris y con parpadeo** (paso 7 · Ventanas): la lista de colores suma
+  **Arcoíris** (colores suaves que rodean la ventana) con su movimiento —Estático, Lento (una
+  vuelta cada 20 s), Medio (8 s) o Rápido (3 s)— y, para cualquier color, **Animación del borde**:
+  Fijo o Parpadeo suave (cada 4 s). Solo se anima la ventana activa. Opciones `--bordes arcoiris`,
+  `--arcoiris estatico|lento|medio|rapido` y `--parpadeo si|no`. Para animarlos, Minimo compila
+  (si aceptas, con tu contraseña) una versión de KDE-Rounded-Corners con el parche
+  `assets/rounded-corners/minimo-animado.patch` (GPL-3.0), quitando antes el paquete del PPA,
+  Copr o AUR. Si dices que no o falla, la elección queda guardada y el borde se ve fijo. Nueva
+  acción `--reconstruir-efecto` para después de actualizar Plasma, y un aviso al iniciar sesión
+  si la versión de KWin cambió. Restaurar muestra el comando para desinstalarlo, sin ejecutarlo.
 - **Íconos y carpetas** (paso 4, antes «Color de las carpetas»): elige el pack de íconos
   —Papirus, Colloid, Tela Circle o Kora (`--iconos papirus|colloid|tela|kora|actual`)— y después
   el color de sus carpetas: del acento (también Automático), uno de la lista o el original del

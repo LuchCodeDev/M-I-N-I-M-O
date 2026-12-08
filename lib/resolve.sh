@@ -11,11 +11,12 @@ resolve() {
     ACC=$(field "$a" 3); ACCH=$(field "$a" 4); ACCD=$(field "$a" 5); ACCHEX=$(field "$a" 6); SELFG=$(field "$a" 7)
     INK="#eef1f6"; SOFT="#c3cad6"; VIG="0.35"; SCHEME=Minimo; ICON_THEME=Papirus-Dark; ICON_FALLBACK=breeze-dark
   fi
-  case "$S_GATO" in
-    negro)  GATO_HEX="#111317" ;;
-    blanco) GATO_HEX="#f4f6fa" ;;
-    *)      if [[ "$S_MODO" == claro ]]; then GATO_HEX="#111317"; else GATO_HEX="#f4f6fa"; fi ;;
+  case "$S_GATO" in                 # color del gato y de las siluetas del menú
+    negro)  ICONO_TINTA=negro ;;
+    blanco) ICONO_TINTA=blanco ;;
+    *)      if [[ "$S_MODO" == claro ]]; then ICONO_TINTA=negro; else ICONO_TINTA=blanco; fi ;;
   esac
+  if [[ "$ICONO_TINTA" == blanco ]]; then GATO_HEX="#f4f6fa"; else GATO_HEX="#111317"; fi
   if [[ "$S_MODO" == claro ]]; then
     TB="#eceff3"; TBI="#f2f4f7"; TXT_RGB="38,43,53"; TXTI_RGB="120,128,142"; CI="#c3c8d1"; GREY="#9aa1ad"
   else

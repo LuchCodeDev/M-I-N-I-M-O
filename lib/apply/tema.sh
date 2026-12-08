@@ -6,13 +6,6 @@
 TEMA_CACHE="$HOME/.cache/minimo/temas"
 TEMA_KEYS=(orchis graphite gently)
 
-tema_repo() {  # tema → «dueño/repositorio»
-  case "$1" in
-    orchis)   echo vinceliuice/Orchis-kde ;;
-    graphite) echo vinceliuice/Graphite-kde-theme ;;
-    gently)   echo L4ki/Gently-Color-Plasma-Themes ;;
-  esac
-}
 
 tema_rutas() {  # tema modo → «estilo|capa encima|iconos del estilo|decoración» (rutas dentro del repositorio)
   case "$1:$2" in
@@ -89,30 +82,11 @@ tema_completo() {  # carpeta tema → 0 si tiene todo lo necesario para los dos 
   return 0
 }
 
-tema_descargar() {  # tema destino → baja solo las carpetas del estilo y la decoración (sin contraseña)
-  local t=$1 dest=$2 repo tgz
-  repo=$(tema_repo "$t")
+tema_descargar() {  # tema destino → baja el commit fijado (comprobado con sha256) y guarda solo lo necesario
+  local t=$1 dest=$2 tgz
   mkdir -p "$dest"
-  if [[ "$t" == gently ]]; then
-    # el repositorio completo pesa unos 230 MB por los iconos: con git se bajan solo dos carpetas
-    if command -v git >/dev/null; then
-      # sin preguntas de usuario/contraseña; se corta si la descarga se queda casi parada un minuto
-      local -x GIT_TERMINAL_PROMPT=0 GIT_HTTP_LOW_SPEED_LIMIT=1000 GIT_HTTP_LOW_SPEED_TIME=60
-      if git clone -q --depth 1 --filter=blob:none --sparse -b main \
-           "https://github.com/$repo.git" "$dest/git" </dev/null >/dev/null 2>&1 \
-         && git -C "$dest/git" sparse-checkout set \
-           "Gently-Color Plasma Theme" "Gently-Color Window Decorations" </dev/null >/dev/null 2>&1; then
-        rm -rf -- "$dest/git/.git"
-        mv -- "$dest/git"/* "$dest/" 2>/dev/null || true
-        rm -rf -- "$dest/git"
-        return 0
-      fi
-      rm -rf -- "$dest/git"
-    fi
-    warn "Sin git, Gently Color se descarga completo (unos 230 MB, solo esta vez)."
-  fi
   tgz="$dest.tgz"
-  fetch "https://codeload.github.com/$repo/tar.gz/refs/heads/main" "$tgz" || { rm -f "$tgz"; return 1; }
+  descargar "$t" "$tgz" || { rm -f "$tgz"; return 1; }
   if [[ "$t" == gently ]]; then
     tar -xzf "$tgz" -C "$dest" --strip-components=1 --wildcards \
       '*/Gently-Color Plasma Theme/*' '*/Gently-Color Window Decorations/*' 2>/dev/null || true
@@ -165,7 +139,10 @@ tema_renombrar() {  # carpeta id nombre → el paquete pasa a llamarse como Mini
 
 tema_quitar() {  # borra los estilos y decoraciones de temas que Minimo instaló
   local r
-  while IFS= read -r r; do rm -rf -- "${D:?}/$r"; done < <(tema_archivos)
+  while IFS= read -r r; do
+    [[ -n "$r" && "$r" != /* && "$r" != *..* ]] || continue        # nunca «$D/» entero ni fuera de él
+    rm -rf -- "${D:?}/$r"
+  done < <(tema_archivos)
   rm -f "$HOME/.cache/plasma_theme_minimo-"* "$HOME/.cache/plasma-svgelements-minimo-"* "$HOME/.cache/ksvg-elements"* 2>/dev/null || true
   return 0
 }

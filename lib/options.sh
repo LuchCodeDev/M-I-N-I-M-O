@@ -91,13 +91,32 @@ DOLPHINS=(
 LAUNCHERS=(
   "distro|Logo de tu distribución|el logotipo oficial que trae tu sistema (Debian, Arch, Fedora…)"
   "gato|Gato|silueta de la cabeza de un gato, en negro o blanco"
-  "terminal|Terminal|el símbolo >_ con el cursor en tu color de acento"
-  "hexagono|Hexágono|una forma geométrica con núcleo de acento"
-  "montana|Montaña|un pico y el sol en tu color de acento"
-  "orbita|Órbita|un círculo con un punto de acento"
-  "rombo|Rombo|un rombo con centro de acento"
-  "cuadricula|Cuadrícula|los 9 puntos de KDE"
+  "arch|Arch|silueta, en blanco o negro"
+  "arch-color|Arch (color)|el logotipo a color"
+  "debian|Debian|silueta, en blanco o negro"
+  "fedora|Fedora|silueta, en blanco o negro"
+  "linux|Linux|silueta, en blanco o negro"
+  "linux-color|Linux (color)|Tux a color"
+  "linux2|Linux 2|silueta, en blanco o negro"
+  "linux3|Linux 3|silueta, en blanco o negro"
+  "mandriva|Mandriva|silueta, en blanco o negro"
+  "mint|Mint|silueta, en blanco o negro"
+  "mint-colot|Mint (color)|el logotipo a color"
+  "nube-linux|Nube Linux|silueta, en blanco o negro"
+  "opensuce|openSUSE|silueta, en blanco o negro"
+  "opensuce-color|openSUSE (color)|el logotipo a color"
+  "redhat|Red Hat|silueta, en blanco o negro"
+  "redhat-color|Red Hat (color)|el logotipo a color"
+  "ubuntu|Ubuntu|silueta, en blanco o negro"
+  "ubuntu-color|Ubuntu (color)|a color, sobre un cuadrado naranja"
+  "windows|Windows|silueta, en blanco o negro"
+  "windows-color|Windows (color)|el logotipo a color"
+  "zorin|Zorin|silueta, en blanco o negro"
 )
+# las imágenes de arriba (después de «distro» y «gato»): assets/icons/menu/<clave>.png
+# las siluetas también vienen en blanco (assets/icons/menu/blanco/<clave>.png): se elige el color como con el gato
+SILUETAS="arch debian fedora linux linux2 linux3 mandriva mint nube-linux opensuce redhat ubuntu windows zorin"
+ICONOS_QUITADOS="terminal hexagono montana orbita rombo cuadricula"   # versiones anteriores: pasan al logo
 WIDGETS=(
   "reloj|Reloj y fecha"
   "cpu|CPU"
@@ -154,6 +173,18 @@ BORDES=(
   "tema|Según el tema|una línea a juego con el modo y el tono"
   "acento|Color de acento|una línea del color de acento, también con Automático"
   "color|Elegir un color|de la lista de Minimo o uno propio (#RRGGBB)"
+  "arcoiris|Arcoíris|colores suaves que rodean la ventana"
+)
+# el arcoíris y el parpadeo los dibuja la versión del efecto que compila Minimo (assets/rounded-corners/)
+ARCOIRIS=(
+  "estatico|Estático|los colores quedan quietos"
+  "lento|Lento|una vuelta cada 20 s"
+  "medio|Medio|una vuelta cada 8 s"
+  "rapido|Rápido|una vuelta cada 3 s"
+)
+PARPADEOS=(
+  "no|Fijo|el borde siempre igual"
+  "si|Parpadeo suave|se enciende y se apaga despacio, cada 4 s"
 )
 # colores fijos del borde: los mismos del acento (sin «Automático») y uno propio
 BORDE_COLORES=( "${ACCENTS[@]:1}" "personalizado|Personalizado (#RRGGBB)" )
@@ -199,17 +230,17 @@ FILES=(kdeglobals kwinrc plasmarc ksplashrc klaunchrc breezerc konsolerc dolphin
 
 # Estado (valores por defecto)
 S_MODO=oscuro; S_TONO=neutro; S_ACENTO=dorado; S_FONDO=acento; S_CARPETAS=acento
-S_DOLPHIN=minimal; S_ICONO=montana; S_ANIM=minimo; S_WIDGETS=reloj; S_SONIDOS=cristal; S_GATO=auto; S_MENU=minimal
+S_DOLPHIN=minimal; S_ICONO=distro; S_ANIM=minimo; S_WIDGETS=reloj; S_SONIDOS=cristal; S_GATO=auto; S_MENU=minimal
 S_BOTONES=breeze; S_BARRA=una; S_BUSCADOR=minimal; S_LADO=izquierda; APPLIED_BARRA=""
 S_ORDEN=""; S_FUENTE=minimo; S_FUENTE_TERM=mononoki; S_CURSOR=breeze
 S_PROMPT=minimo; S_RESUMEN=si
 S_ENTORNOS=no; APPLIED_ENT=""; ENT_IDS=""; ENT_ORIG=""
-S_TEMA=minimo; S_BORDES=no; APPLIED_BORDES=""; S_ICONOS=papirus
+S_TEMA=minimo; S_BORDES=no; APPLIED_BORDES=""; S_ICONOS=papirus; S_ARCOIRIS=estatico; S_PARPADEO=no
 # la opción recomendada de cada lista (la de por defecto): el asistente la marca y Enter la elige
 declare -A RECOMENDADO=(
   [MODES]=$S_MODO [TONOS]=$S_TONO [ACCENTS]=$S_ACENTO [WALLS]=$S_FONDO [FOLDERS]=$S_CARPETAS [TEMAS]=$S_TEMA
   [ICON_PACKS]=$S_ICONOS [CARPETA_MODOS]=$S_CARPETAS
-  [BOTONES]=$S_BOTONES [BOTONES_TEMA]=$S_BOTONES [BORDES]=$S_BORDES [CURSORES]=$S_CURSOR [DOLPHINS]=$S_DOLPHIN
+  [BOTONES]=$S_BOTONES [BOTONES_TEMA]=$S_BOTONES [BORDES]=$S_BORDES [ARCOIRIS]=$S_ARCOIRIS [PARPADEOS]=$S_PARPADEO [CURSORES]=$S_CURSOR [DOLPHINS]=$S_DOLPHIN
   [BARRAS]=$S_BARRA [ENTORNOS]=$S_ENTORNOS [LAUNCHERS]=$S_ICONO [CATS]=$S_GATO [MENUS]=$S_MENU
   [BUSCADORES]=$S_BUSCADOR [ANIMS]=$S_ANIM [LADOS]=$S_LADO [ORDENES]=predeterminado [FUENTES_VER]=$S_FUENTE
   [TERMFONTS_VER]=$S_FUENTE_TERM [PROMPTS]=$S_PROMPT [RESUMENES]=$S_RESUMEN [SOUNDS]=$S_SONIDOS

@@ -1,6 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
- <style type="text/css" id="current-color-scheme">.ColorScheme-Text{color:__INK__;}.ColorScheme-Highlight{color:__ACCHEX__;}</style>
- <rect x="4.5" y="6.5" width="23" height="19" rx="4.5" fill="none" class="ColorScheme-Text" stroke="currentColor" stroke-width="2"/>
- <path d="M10 12.5 L14 16 L10 19.5" fill="none" class="ColorScheme-Text" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
- <path d="M16.5 19.5 H21.5" class="ColorScheme-Highlight" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-</svg>

@@ -46,6 +46,8 @@ fondo_vigia() {  # true: cambiar el fondo con «Imagen» o «Establecer como fon
       rm -f "$u/minimo-fondo.path" "$u/minimo-fondo.service"
       systemctl --user daemon-reload >/dev/null 2>&1 || true
     fi
+    # sin systemd de usuario a mano (p. ej., por SSH), «disable» no corre: el enlace se quita igual
+    rm -f "$u/"*.wants/minimo-fondo.path "$u/"*.wants/minimo-fondo.service
     rm -f "$st"   # el último fondo repartido entre entornos
     rmdir "${st%/*}" 2>/dev/null || true
   fi
@@ -54,27 +56,18 @@ fondo_vigia() {  # true: cambiar el fondo con «Imagen» o «Establecer como fon
 
 apply_all() {  # $1 = install | reconfig
   [[ -n "${F_FONDO:-}" ]] && FONDO_ELEGIDO=1
-  backup_once
+  backup_once                     # la copia, antes de cualquier cambio
   resolve
-  apply_files
-  apply_downloads
-  apply_tema
-  apply_folders
-  apply_look
-  apply_anim
-  apply_konsole
-  apply_terminal
-  apply_buttons
-  apply_bordes
-  apply_dolphin
-  apply_krunner
-  apply_entornos
-  apply_sounds
-  oneshot_fix
-  if [[ "$1" == install ]]; then apply_layout; else apply_refresh; fi
-  save_state
+  local paso
+  for paso in apply_files apply_downloads apply_tema apply_folders apply_look apply_anim apply_konsole apply_terminal \
+              apply_buttons apply_bordes apply_dolphin apply_krunner apply_entornos apply_sounds oneshot_fix; do
+    APLICANDO=$paso; "$paso"        # si se corta aquí, al salir se explica cómo seguir
+  done
+  if [[ "$1" == install ]]; then APLICANDO=apply_layout; apply_layout; else APLICANDO=apply_refresh; apply_refresh; fi
+  APLICANDO=save_state; save_state
   restart_shell
-  fondo_vigia true
+  APLICANDO=fondo_vigia; fondo_vigia true
+  APLICANDO=""
   say "Listo ✦ Minimo"
   summary_lines 0
   printf "$(T '\n  %sSi algo no cambió, cierra sesión y vuelve a entrar.%s\n')" "$DIM" "$R"
