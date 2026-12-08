@@ -21,7 +21,7 @@ install_fastfetch() {  # sin sudo: se baja la versión oficial a ~/.local/share/
   esac
   say "Descargando fastfetch (resumen del sistema)"
   mkdir -p "$TMP"
-  if fetch "https://github.com/fastfetch-cli/fastfetch/releases/latest/download/fastfetch-linux-$arch.tar.gz" "$TMP/ff.tgz" \
+  if descargar "fastfetch-$arch" "$TMP/ff.tgz" \
      && tar -xzf "$TMP/ff.tgz" -C "$TMP" 2>/dev/null; then
     f=$(find "$TMP" -type f -name fastfetch -path '*/bin/*' 2>/dev/null | head -n1)
     if [[ -n "$f" ]] && "$f" --version >/dev/null 2>&1; then

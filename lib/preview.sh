@@ -8,7 +8,7 @@ sample_jost() {  # → ruta de Jost para la muestra; vacío si no se pudo conseg
   if is_ttf "$f"; then echo "$f"; return 0; fi
   if ! is_ttf "$t"; then
     mkdir -p "$TMPROOT/muestra"
-    fetch "$JOST_URL" "$t" || true
+    descargar jost "$t" || true
     is_ttf "$t" || { rm -f "$t"; return 0; }
   fi
   echo "$t"
@@ -24,7 +24,7 @@ sample_mononoki() {  # → ruta de Mononoki (regular) para la muestra; vacío si
   zip=$(mononoki_zip)
   if [[ -n "$zip" ]]; then unzip_ttf "$zip" "$t" '*mononoki-Regular.ttf' '*MononokiNerdFontMono-Regular.ttf'; fi
   if ! is_ttf "$t/mononoki-Regular.ttf" && ! is_ttf "$t/MononokiNerdFontMono-Regular.ttf"; then
-    if [[ -s "$t/mononoki.zip" ]] || fetch "$MONONOKI_URL" "$t/mononoki.zip"; then
+    if [[ -s "$t/mononoki.zip" ]] || descargar mononoki "$t/mononoki.zip"; then
       unzip_ttf "$t/mononoki.zip" "$t" '*mononoki-Regular.ttf'
     fi
   fi

@@ -93,11 +93,14 @@ CATS=(
   "blanco|Blanco|resalta sobre la barra oscura"
   "negro|Negro|resalta sobre la barra clara"
 )
+icono_con_color() { [[ "$S_ICONO" == gato || " $SILUETAS " == *" $S_ICONO "* ]]; }   # el gato y las siluetas: blanco o negro
 step_icono() {
   while true; do
     pick LAUNCHERS none "$1Ícono del menú de inicio" "El botón de la barra que abre el menú de aplicaciones" "$S_ICONO"; S_ICONO=$PICKED
-    [[ $GO_BACK -eq 0 && "$S_ICONO" == gato ]] || return 0
-    substep pick CATS none "$1Color del gato" "Toda la silueta en un solo color" "$S_GATO"; S_GATO=$PICKED
+    [[ $GO_BACK -eq 0 ]] && icono_con_color || return 0
+    if [[ "$S_ICONO" == gato ]]; then substep pick CATS none "$1Color del gato" "Toda la silueta en un solo color" "$S_GATO"
+    else substep pick CATS none "$1Color del ícono" "Toda la silueta en un solo color" "$S_GATO"; fi
+    S_GATO=$PICKED
     [[ $GO_BACK -eq 1 ]] || return 0
   done
 }
@@ -132,7 +135,7 @@ step_sonidos() {
        && [[ "$(field "${SOUNDS[$((BASH_REMATCH[1]-1))]}" 1)" != kde ]]; then
       local tmb; tmb=$(field "${SOUNDS[$((BASH_REMATCH[1]-1))]}" 1)
       payload sounds.py > "$TMPROOT/sounds.py"
-      if python3 "$TMPROOT/sounds.py" "$tmb" --uno "$TMPROOT/muestra-$tmb.wav" 2>/dev/null; then play_wav "$TMPROOT/muestra-$tmb.wav"; fi
+      if python3 -I "$TMPROOT/sounds.py" "$tmb" --uno "$TMPROOT/muestra-$tmb.wav" 2>/dev/null; then play_wav "$TMPROOT/muestra-$tmb.wav"; fi
       continue
     fi
     if [[ -z "$n" ]]; then S_SONIDOS=$(field "${SOUNDS[$def]}" 1); return 0; fi
@@ -149,17 +152,30 @@ bordes_nota() {  # aviso en el paso de bordes si falta el efecto de KWin que los
   efecto_bordes && return 0
   printf '   %s%s%s' "$DIM" "$(T "Necesitan el efecto «Rounded Corners» de KWin (no está instalado). Puedes elegirlos igual: Minimo te ofrecerá instalarlo.")" "$R"
 }
-step_bordes() {  # no · según el tema · acento · un color (de la lista o #RRGGBB)
+step_bordes() {  # no · según el tema · acento · un color · arcoíris; después, movimiento y animación
   while true; do
     PICK_NOTE=$(bordes_nota)
     pick BORDES none "$1Bordes de ventana" "¿Bordes de color en las ventanas? Una línea fina, sin brillo" "$(borde_tipo)"
     PICK_NOTE=""
     [[ $GO_BACK -eq 0 ]] || return 0
-    if [[ "$PICKED" != color ]]; then S_BORDES=$PICKED; ofrecer_efecto; return 0; fi
-    substep step_borde_color "$1"
-    [[ $GO_BACK -eq 1 ]] || { ofrecer_efecto; return 0; }
+    if [[ "$PICKED" == color ]]; then
+      substep step_borde_color "$1"
+      [[ $GO_BACK -eq 0 ]] || continue
+    else
+      S_BORDES=$PICKED
+    fi
+    [[ "$S_BORDES" != no ]] || return 0
+    if [[ "$S_BORDES" == arcoiris ]]; then
+      substep step_arcoiris "$1"
+      [[ $GO_BACK -eq 0 ]] || continue
+    fi
+    substep step_parpadeo "$1"
+    [[ $GO_BACK -eq 0 ]] || continue
+    ofrecer_efecto; return 0
   done
 }
+step_arcoiris() { pick ARCOIRIS  none "$1Movimiento del arcoíris" "Los colores pueden quedarse quietos o girar alrededor de la ventana activa" "$S_ARCOIRIS"; [[ $GO_BACK -eq 0 ]] && S_ARCOIRIS=$PICKED; return 0; }
+step_parpadeo() { pick PARPADEOS none "$1Animación del borde" "Solo en la ventana activa; las demás quedan quietas" "$S_PARPADEO"; [[ $GO_BACK -eq 0 ]] && S_PARPADEO=$PICKED; return 0; }
 step_borde_color() {
   local cur=$S_BORDES hex
   [[ "$cur" == \#* ]] && cur=personalizado
@@ -345,7 +361,7 @@ summary_val() {  # número de opción → cómo se ve su valor ahora (con su mue
     9)  name_of DOLPHINS "$S_DOLPHIN" ;;
     10) name_of BARRAS "$S_BARRA" ;;
     11) name_of ENTORNOS "$S_ENTORNOS" ;;
-    12) printf '%s%s' "$(name_of LAUNCHERS "$S_ICONO")" "$([[ $S_ICONO == gato ]] && echo " · $(name_of CATS "$S_GATO" | tr '[:upper:]' '[:lower:]')")" ;;
+    12) printf '%s%s' "$(name_of LAUNCHERS "$S_ICONO")" "$(icono_con_color && echo " · $(name_of CATS "$S_GATO" | tr '[:upper:]' '[:lower:]')")" ;;
     13) name_of MENUS "$S_MENU" ;;
     14) name_of BUSCADORES "$S_BUSCADOR" ;;
     15) name_of ANIMS "$S_ANIM" ;;

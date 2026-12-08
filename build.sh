@@ -22,9 +22,15 @@ gen_payload() {
     [[ -n "$name" ]] || continue
     file="$root/assets/$rel"
     [[ -f "$file" ]] || die "falta assets/$rel ($name)"
+    printf '    %s)\n' "$name"
+    if [[ "$rel" == *.png ]]; then   # binarios: en base64 (el heredoc solo admite texto)
+      printf '%s\n' "base64 -d <<'MINIMO_EOF'"
+      base64 -w 76 -- "$file"
+      printf '%s\n' 'MINIMO_EOF' '    ;;'
+      continue
+    fi
     [[ -z "$(tail -c1 "$file")" ]] || die "assets/$rel debe terminar en salto de línea"
     ! grep -qx 'MINIMO_EOF' "$file" || die "assets/$rel contiene la línea MINIMO_EOF"
-    printf '    %s)\n' "$name"
     printf '%s\n' "cat <<'MINIMO_EOF'"
     cat -- "$file"
     printf '%s\n' 'MINIMO_EOF' '    ;;'

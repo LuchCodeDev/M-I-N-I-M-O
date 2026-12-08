@@ -9,13 +9,6 @@
 ICONOS_CACHE="$HOME/.cache/minimo/iconos"
 ICONOS_PACKS=(colloid tela kora)        # los que se descargan
 
-iconos_repo() {  # pack → «usuario/repositorio rama»
-  case "$1" in
-    colloid) echo "vinceliuice/Colloid-icon-theme main" ;;
-    tela)    echo "vinceliuice/Tela-circle-icon-theme master" ;;
-    kora)    echo "bikass/kora master" ;;
-  esac
-}
 iconos_partes() {  # pack → lo único que se guarda del repositorio
   case "$1" in
     colloid) printf '%s\n' '*/install.sh' '*/src/*' '*/links/*' '*/notint/*' '*/dark/*' ;;
@@ -41,13 +34,12 @@ iconos_limpiar_enlaces() {  # solo quedan los enlaces que apuntan dentro del pro
   return 0
 }
 iconos_fuente() {  # pack → carpeta con su copia original (se baja una vez); vacío si no se pudo
-  local p=$1 dir="$ICONOS_CACHE/$1" tmp repo rama pat=()
+  local p=$1 dir="$ICONOS_CACHE/$1" tmp pat=()
   if [[ -f "$dir/.minimo-ok" ]] && iconos_completo "$dir" "$p"; then echo "$dir"; return 0; fi
-  read -r repo rama <<<"$(iconos_repo "$p")"
   say "Descargando los íconos $(name_of ICON_PACKS "$p") (una sola vez)" >&2
   mkdir -p "$ICONOS_CACHE"
   tmp=$(mktemp -d "$ICONOS_CACHE/.$p.XXXXXX")
-  if fetch "https://codeload.github.com/$repo/tar.gz/refs/heads/$rama" "$tmp/p.tgz"; then
+  if descargar "$p" "$tmp/p.tgz"; then     # commit fijado y sha256 (su install.sh se ejecuta después)
     mkdir -p "$tmp/src"
     mapfile -t pat < <(iconos_partes "$p")
     tar -xzf "$tmp/p.tgz" -C "$tmp/src" --strip-components=1 --wildcards "${pat[@]}" 2>/dev/null || true

@@ -5,6 +5,7 @@
 do_restore() {
   if [[ ! -d "$BACKUP_DIR" ]]; then msg "  No hay copia de antes de Minimo."; return 0; fi
   say "Volviendo a tu configuración de antes de Minimo"
+  APLICANDO=restaurar
   fondo_vigia false
   shell_stop
   local list=() f
@@ -33,6 +34,7 @@ do_restore() {
   plasma-apply-cursortheme "${ct:-breeze_cursors}" >/dev/null 2>&1 || true
   shell_start
   "$QDBUS" org.kde.KWin /KWin reconfigure 2>/dev/null || true
+  APLICANDO=""
   efecto_nota_desinstalar
   msg "  Hecho. Cierra sesión y vuelve a entrar para verlo completo."
 }
@@ -52,8 +54,10 @@ do_factory() {
     [[ "$ok" == "RESTABLECER" || "$ok" == "RESET" ]] || { msg "   Cancelado. No se cambió nada."; return 0; }
   fi
 
-  local BK; BK="$HOME/kde-respaldo-$(date +%Y%m%d-%H%M%S)"
+  local BK n=1; BK="$HOME/kde-respaldo-$(date +%Y%m%d-%H%M%S)"
+  while [[ -e "$BK" ]]; do BK="$HOME/kde-respaldo-$(date +%Y%m%d-%H%M%S)-$n"; n=$((n + 1)); done   # nunca encima de otro
   mkdir -p "$BK/.config" "$BK/.local/share"
+  APLICANDO=fabrica; FABRICA_BK=$BK
   say "Moviendo tu configuración a $BK"
   local CFG=(kdeglobals kwinrc kwinrulesrc plasmarc plasmashellrc plasma-org.kde.plasma.desktop-appletsrc
      plasmanotifyrc kscreenlockerrc ksplashrc klaunchrc breezerc kcminputrc kglobalshortcutsrc kded5rc kded6rc
@@ -69,23 +73,25 @@ do_factory() {
   mapfile -t -O "${#DATA[@]}" DATA < <(iconos_archivos)        # Colloid, Tela Circle o Kora de Minimo
 
   restore_folder_colors
-  rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"
+  rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"; efecto_vigia false
   dolphin_fast false
   bashrc_block false
   fondo_vigia false
-  systemctl --user stop plasma-kglobalaccel 2>/dev/null || true
+  KGA_PARADO=1; systemctl --user stop plasma-kglobalaccel 2>/dev/null || true
   shell_stop
   local f
   for f in "${CFG[@]}"; do
     if [[ -e "$HOME/.config/$f" ]]; then mkdir -p "$BK/.config/$(dirname "$f")"; mv "$HOME/.config/$f" "$BK/.config/$f"; fi
   done
   for f in "${DATA[@]}"; do
+    [[ -n "$f" && "$f" != /* && "$f" != *..* ]] || continue        # nunca ~/.local/share entero
     if [[ -e "$D/$f" ]]; then mkdir -p "$BK/.local/share/$(dirname "$f")"; mv "$D/$f" "$BK/.local/share/$f"; fi
   done
   local ic rel
-  for ic in "$D/icons/hicolor/scalable/apps/"minimo-menu-* "$D/icons/hicolor/scalable/apps/"minimo-entorno-*; do
+  for ic in "$D/icons/hicolor/scalable/apps/"minimo-menu-* "$D/icons/hicolor/scalable/apps/"minimo-entorno-* \
+            "$D/icons/hicolor/256x256/apps/"minimo-menu-*; do
     if [[ -e "$ic" ]]; then
-      rel="icons/hicolor/scalable/apps"; mkdir -p "$BK/.local/share/$rel"; mv "$ic" "$BK/.local/share/$rel/"
+      rel=${ic%/*}; rel=${rel#"$D/"}; mkdir -p "$BK/.local/share/$rel"; mv "$ic" "$BK/.local/share/$rel/"
     fi
   done
   # lo que Minimo descargó también va al respaldo (si ya era tuyo, no se toca)
@@ -101,8 +107,9 @@ do_factory() {
   rm -rf "$HOME/.cache/plasmashell" "$HOME/.cache/plasma_theme_"* "$HOME/.cache/plasma-svgelements"* \
          "$HOME/.cache/icon-cache.kcache" "$HOME/.cache/ksycoca6"* 2>/dev/null || true
   kbuildsycoca6 >/dev/null 2>&1 || true
-  systemctl --user start plasma-kglobalaccel 2>/dev/null || true
+  systemctl --user start plasma-kglobalaccel 2>/dev/null || true; KGA_PARADO=0
   shell_start
+  APLICANDO=""
   "$QDBUS" org.kde.KWin /KWin reconfigure 2>/dev/null || true
 
   say "Plasma restablecido"

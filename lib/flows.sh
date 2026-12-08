@@ -18,7 +18,7 @@ seccion_empieza() {  # 0 si el paso es el primero de su sección
   return 1
 }
 # Lo que guarda cada opción (para marcar «cambiado» en Reconfigurar), en el orden de STEPS
-ITEM_VARS=("" "S_MODO S_TONO" S_ACENTO S_FONDO "S_ICONOS S_CARPETAS" S_TEMA S_BOTONES S_BORDES S_CURSOR S_DOLPHIN S_BARRA
+ITEM_VARS=("" "S_MODO S_TONO" S_ACENTO S_FONDO "S_ICONOS S_CARPETAS" S_TEMA S_BOTONES "S_BORDES S_ARCOIRIS S_PARPADEO" S_CURSOR S_DOLPHIN S_BARRA
            S_ENTORNOS "S_ICONO S_GATO" S_MENU S_BUSCADOR S_ANIM "S_WIDGETS S_LADO S_ORDEN" S_FUENTE
            "S_FUENTE_TERM S_PROMPT S_RESUMEN" S_SONIDOS)
 ORIG_VALS=()   # valores al entrar en Reconfigurar (vacío fuera de Reconfigurar)

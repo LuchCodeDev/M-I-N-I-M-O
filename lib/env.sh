@@ -14,7 +14,27 @@ if command -v flock >/dev/null; then
 fi
 # Carpeta temporal propia, se borra siempre al salir
 TMPROOT=$(mktemp -d "${TMPDIR:-/tmp}/minimo.XXXXXX")
-trap 'rm -rf -- "$TMPROOT"' EXIT
+# Si Minimo se corta a mitad (Ctrl-C, un error, la ventana cerrada): Plasma vuelve a arrancar si se había
+# detenido, y se explica cómo seguir. La copia de tu configuración ya está hecha antes del primer cambio.
+SHELL_PARADO=0; KGA_PARADO=0; APLICANDO=""; FABRICA_BK=""
+al_salir() {
+  if [[ $KGA_PARADO -eq 1 ]]; then systemctl --user start plasma-kglobalaccel 2>/dev/null || true; fi
+  if [[ $SHELL_PARADO -eq 1 ]]; then shell_start; fi
+  if [[ -n "$APLICANDO" ]]; then
+    if [[ "$APLICANDO" == fabrica ]]; then
+      printf "$(T '\n  Restablecer se detuvo a mitad. Lo que ya se movió está en: %s\n')" "$FABRICA_BK" >&2
+      printf "$(T '  Para volver atrás: %s y cierra sesión.\n')" "cp -a \"$FABRICA_BK/.\" ~/" >&2
+    elif [[ "$APLICANDO" == restaurar ]]; then
+      printf "$(T '\n  Minimo se detuvo antes de terminar de restaurar. Vuelve a ejecutar: %s\n')" "bash minimo.sh --restaurar" >&2
+    else
+      printf "$(T '\n  Minimo se detuvo a mitad (en «%s»). Tu configuración de antes está guardada:\n')" "$APLICANDO" >&2
+      printf "$(T '  vuelve a ejecutar Minimo para terminar, o recupérala con: %s\n')" "bash minimo.sh --restaurar" >&2
+    fi
+  fi
+  rm -rf -- "$TMPROOT"
+}
+trap al_salir EXIT
+trap 'exit 130' INT TERM HUP
 for c in kwriteconfig6 kreadconfig6; do
   command -v "$c" >/dev/null || { msg "Necesitas KDE Plasma 6 (falta $c)."; exit 1; }
 done
@@ -22,8 +42,8 @@ QDBUS=""
 for q in qdbus6 qdbus-qt6 qdbus; do if command -v "$q" >/dev/null; then QDBUS="$q"; break; fi; done
 [[ -n "$QDBUS" ]] || { msg "Falta qdbus (paquete qt6-tools / qdbus-qt6)."; exit 1; }
 
-shell_stop()  { systemctl --user stop plasma-plasmashell 2>/dev/null || kquitapp6 plasmashell 2>/dev/null || true; sleep 2; }
-shell_start() { systemctl --user start plasma-plasmashell 2>/dev/null || { (kstart plasmashell >/dev/null 2>&1 9>&- &); }; sleep 2; }
+shell_stop()  { SHELL_PARADO=1; systemctl --user stop plasma-plasmashell 2>/dev/null || kquitapp6 plasmashell 2>/dev/null || true; sleep 2; }
+shell_start() { systemctl --user start plasma-plasmashell 2>/dev/null || { (kstart plasmashell >/dev/null 2>&1 9>&- &); }; SHELL_PARADO=0; sleep 2; }
 restart_shell() {
   "$QDBUS" org.kde.KWin /KWin reconfigure 2>/dev/null || true
   systemctl --user restart plasma-plasmashell 2>/dev/null \

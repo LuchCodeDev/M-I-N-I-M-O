@@ -7,7 +7,7 @@
 #  bash minimo.sh --restaurar      volver a tu configuración de antes de Minimo
 #  bash minimo.sh --fabrica        restablecer KDE Plasma como recién instalado
 #  Sin menú: --cursor actual --modo claro --tono azul --acento azul --fondo morado --carpetas acento
-#            --dolphin kde --icono montana --animaciones minimo
+#            --dolphin kde --icono gato --animaciones minimo
 #            --widgets reloj,cpu,ram,disco,procesos,encendido --sonidos cristal
 #            --icono gato --gato negro --menu minimal --botones color
 #            --barras dos --buscador minimal --lado derecha --orden ram,cpu

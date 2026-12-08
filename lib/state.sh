@@ -14,7 +14,8 @@ load_state() {
                    elif [[ -n "$(find_by_key FOLDERS "$v")" ]]; then S_CARPETAS=$v; fi ;;
       ICONOS)      [[ -n "$(find_by_key ICON_PACKS "$v")" ]] && S_ICONOS=$v ;;
       DOLPHIN)     [[ -n "$(find_by_key DOLPHINS "$v")" ]]  && S_DOLPHIN=$v ;;
-      ICONO)       [[ -n "$(find_by_key LAUNCHERS "$v")" ]] && S_ICONO=$v ;;
+      ICONO)       if [[ -n "$(find_by_key LAUNCHERS "$v")" ]]; then S_ICONO=$v
+                   elif [[ " $ICONOS_QUITADOS " == *" $v "* ]]; then S_ICONO=distro; fi ;;   # ya no existe: el logo
       ANIMACIONES) [[ -n "$(find_by_key ANIMS "$v")" ]]     && S_ANIM=$v ;;
       WIDGETS)     [[ "$v" =~ ^[a-z,]+$ ]]                    && S_WIDGETS=$v ;;
       SONIDOS)     [[ -n "$(find_by_key SOUNDS "$v")" ]]    && S_SONIDOS=$v ;;
@@ -37,18 +38,40 @@ load_state() {
       TEMA)        [[ -n "$(find_by_key TEMAS "$v")" ]]     && S_TEMA=$v ;;
       BORDES)      borde_valido "$v"                         && S_BORDES=$v ;;
       BORDES_APLICADOS) borde_valido "$v"                    && APPLIED_BORDES=$v ;;
+      ARCOIRIS)    [[ -n "$(find_by_key ARCOIRIS "$v")" ]]  && S_ARCOIRIS=$v ;;
+      PARPADEO)    [[ -n "$(find_by_key PARPADEOS "$v")" ]] && S_PARPADEO=$v ;;
     esac
   done < "$STATE"
   return 0
 }
 save_state() {
   mkdir -p "$CONF_DIR"
-  printf 'CURSOR=%s\nMODO=%s\nTONO=%s\nACENTO=%s\nFONDO=%s\nCARPETAS=%s\nDOLPHIN=%s\nICONO=%s\nANIMACIONES=%s\nWIDGETS=%s\nSONIDOS=%s\nGATO=%s\nMENU=%s\nBOTONES=%s\nBARRA=%s\nBUSCADOR=%s\nLADO=%s\nORDEN=%s\nTIPOGRAFIA=%s\nTIPOGRAFIA_TERMINAL=%s\nPROMPT=%s\nRESUMEN=%s\nBARRA_APLICADA=%s\nENTORNOS=%s\nENTORNOS_APLICADOS=%s\nENTORNOS_IDS=%s\nENTORNOS_NOMBRE_ORIGINAL=%s\nTEMA=%s\nBORDES=%s\nBORDES_APLICADOS=%s\nICONOS=%s\n' \
+  printf 'CURSOR=%s\nMODO=%s\nTONO=%s\nACENTO=%s\nFONDO=%s\nCARPETAS=%s\nDOLPHIN=%s\nICONO=%s\nANIMACIONES=%s\nWIDGETS=%s\nSONIDOS=%s\nGATO=%s\nMENU=%s\nBOTONES=%s\nBARRA=%s\nBUSCADOR=%s\nLADO=%s\nORDEN=%s\nTIPOGRAFIA=%s\nTIPOGRAFIA_TERMINAL=%s\nPROMPT=%s\nRESUMEN=%s\nBARRA_APLICADA=%s\nENTORNOS=%s\nENTORNOS_APLICADOS=%s\nENTORNOS_IDS=%s\nENTORNOS_NOMBRE_ORIGINAL=%s\nTEMA=%s\nBORDES=%s\nBORDES_APLICADOS=%s\nICONOS=%s\nARCOIRIS=%s\nPARPADEO=%s\n' \
     "$S_CURSOR" "$S_MODO" "$S_TONO" "$S_ACENTO" "$S_FONDO" "$S_CARPETAS" "$S_DOLPHIN" "$S_ICONO" "$S_ANIM" "$S_WIDGETS" "$S_SONIDOS" "$S_GATO" "$S_MENU" \
     "$S_BOTONES" "$S_BARRA" "$S_BUSCADOR" "$S_LADO" "$S_ORDEN" "$S_FUENTE" "$S_FUENTE_TERM" "$S_PROMPT" "$S_RESUMEN" "$S_BARRA" "$S_ENTORNOS" "$S_ENTORNOS" "$ENT_IDS" "$ENT_ORIG" \
-    "$S_TEMA" "$S_BORDES" "$S_BORDES" "$S_ICONOS" > "$STATE"
+    "$S_TEMA" "$S_BORDES" "$S_BORDES" "$S_ICONOS" "$S_ARCOIRIS" "$S_PARPADEO" > "$STATE"
 }
 
+# carpetas que Minimo puede crear (desde $HOME, de la más honda a la más alta): al restaurar se quitan
+# las que no existían antes, solo si quedaron vacías
+MINIMO_CARPETAS=(
+  .local/share/aurorae/themes .local/share/aurorae .local/share/color-schemes .local/share/fonts
+  .local/share/icons/hicolor/256x256/apps .local/share/icons/hicolor/256x256 .local/share/icons/hicolor/scalable/apps
+  .local/share/icons/hicolor/scalable .local/share/icons/hicolor .local/share/icons .local/share/konsole
+  .local/share/kwin/effects .local/share/kwin .local/share/kxmlgui5/dolphin .local/share/kxmlgui5/konsole .local/share/kxmlgui5
+  .local/share/plasma/desktoptheme .local/share/plasma/plasmoids .local/share/plasma/wallpapers .local/share/plasma
+  .local/share/sounds .local/share/wallpapers .local/state .local/bin
+  .config/systemd/user/default.target.wants .config/systemd/user .config/systemd .config/autostart .cache/minimo
+)
+carpetas_vacias_quitar() {  # tras restaurar: las carpetas que creó Minimo y quedaron vacías
+  local c lista="$BACKUP_DIR/.carpetas"
+  [[ -f "$lista" ]] || return 0                       # copia de una versión anterior: no se sabe, no se toca
+  for c in "${MINIMO_CARPETAS[@]}"; do
+    grep -qxF -- "$c" "$lista" && continue            # ya existía antes de Minimo
+    if [[ -d "$HOME/$c" && ! -L "$HOME/$c" ]]; then rmdir -- "$HOME/$c" 2>/dev/null || true; fi
+  done
+  return 0
+}
 backup_once() {
   # La copia se hace una sola vez y nunca se sobrescribe: guarda tu configuración original.
   mkdir -p "$BACKUP_DIR"
@@ -60,6 +83,7 @@ backup_once() {
     done
     # Solo con una copia nueva sabemos con certeza qué archivos no existían antes
     if [[ $fresh -eq 1 ]]; then printf '%s\n' "${FILES[@]}" > "$BACKUP_DIR/.archivos"; else : > "$BACKUP_DIR/.archivos"; fi
+    for f in "${MINIMO_CARPETAS[@]}"; do [[ -d "$HOME/$f" ]] && echo "$f"; done > "$BACKUP_DIR/.carpetas"
   fi
   return 0
 }
@@ -91,14 +115,15 @@ remove_minimo_files() {  # desinstala solo lo que Minimo creó o descargó
             "$D/plasma/wallpapers/org.minimo.fondo" "$D/aurorae/themes/MinimoCirculos" "$D/plasma/plasmoids/org.minimo.entornos"
   rm -f -- "$D/icons/hicolor/scalable/apps/"minimo-entorno-*
   rm -f -- "$D/color-schemes/Minimo.colors" "$D/color-schemes/MinimoClaro.colors" \
-           "$D/konsole/Minimo.profile" "$D/konsole/Minimo.colorscheme" "$D/icons/hicolor/scalable/apps/"minimo-menu-*
+           "$D/konsole/Minimo.profile" "$D/konsole/Minimo.colorscheme" "$D/icons/hicolor/scalable/apps/"minimo-menu-* "$D/icons/hicolor/256x256/apps/"minimo-menu-*
   if was_downloaded papirus; then rm -rf -- "$D/icons/Papirus" "$D/icons/Papirus-Dark"; fi
   if was_downloaded papirus-folders; then rm -f -- "$HOME/.local/bin/papirus-folders"; rm -rf -- "$HOME/.config/papirus-folders"; fi
   rm -f "$BACKUP_DIR/.descargado" "$HOME/.cache/icon-cache.kcache" "$HOME/.cache/plasma_theme_minimo"*
-  rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"; rm -rf -- "$D/minimo"
+  rm -f "$HOME/.config/autostart/minimo-ajuste-inicial.desktop"; efecto_vigia false; rm -rf -- "$D/minimo"
   iconos_quitar; rm -rf -- "$ICONOS_CACHE"                                            # packs de íconos
   tema_quitar; rm -rf -- "$TEMA_CACHE"; rmdir "${TEMA_CACHE%/*}" 2>/dev/null || true   # temas descargados
   fc-cache -f "$D/fonts" >/dev/null 2>&1 || true
+  carpetas_vacias_quitar
   return 0
 }
 save_user_xmlgui() {  # si ya tenías tu propia barra de Dolphin/Konsole, se guarda antes de cambiarla

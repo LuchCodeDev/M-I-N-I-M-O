@@ -11,7 +11,7 @@ apply_sounds() {
     printf "$(T '  %scomponiendo sonidos (unos segundos)…%s\n')" "$DIM" "$R"
     payload sounds.py > "$TMPROOT/sounds.py"
     rm -rf -- "$dir"
-    if ! python3 "$TMPROOT/sounds.py" "$S_SONIDOS" "$dir" 2>/dev/null; then
+    if ! python3 -I "$TMPROOT/sounds.py" "$S_SONIDOS" "$dir" 2>/dev/null; then
       warn "No se pudieron crear los sonidos; se usan los de KDE."
       kw kdeglobals Sounds Theme ocean; return 0
     fi

@@ -83,11 +83,13 @@ test_referenced_assets_exist() {  # cada write_file/payload del código apunta a
     [[ $found -eq 1 ]] || { echo "sin recurso para: $ref"; ok=1; }
   done < <(grep -rhoE '(write_file "[^"]+" +|payload +)"?[A-Za-z0-9.$_{}-]+' "$ROOT/lib" \
              | sed -E 's/^(write_file "[^"]+" +|payload +)"?//' | grep -vE '^\$(2)?$' | sort -u)  # "$(…)" se elige en tiempo de ejecución
-  # icon-$S_ICONO.svg: cada ícono propio necesita su SVG
+  # el gato es un SVG (icon-gato.svg); cada imagen del menú, su PNG (menu-<clave>.png)
   local k
-  for k in montana orbita rombo terminal gato hexagono; do
-    grep -q "^icon-$k.svg	" "$ROOT/assets/MANIFEST" || { echo "falta icon-$k.svg"; ok=1; }
-  done
+  grep -q "^icon-gato.svg	" "$ROOT/assets/MANIFEST" || { echo "falta icon-gato.svg"; ok=1; }
+  while read -r k; do
+    [[ "$k" == distro || "$k" == gato ]] && continue
+    grep -q "^menu-$k.png	icons/menu/$k.png$" "$ROOT/assets/MANIFEST" || { echo "falta menu-$k.png"; ok=1; }
+  done < <(in_minimo dev 'for x in "${LAUNCHERS[@]}"; do echo "${x%%|*}"; done')
   return $ok
 }
 
@@ -329,7 +331,7 @@ test_state_roundtrip() {
     S_BUSCADOR=kde S_LADO=derecha S_ENTORNOS=si S_ORDEN=ram,cpu S_FUENTE=actual S_FUENTE_TERM=actual
     S_CURSOR=actual S_PROMPT=actual S_RESUMEN=no
     save_state; before=$(cat "$STATE")
-    S_MODO=oscuro S_TONO=neutro S_ACENTO=dorado S_FONDO=acento S_ICONO=montana S_BARRA=una
+    S_MODO=oscuro S_TONO=neutro S_ACENTO=dorado S_FONDO=acento S_ICONO=arch S_BARRA=una
     load_state; save_state
     [[ "$(cat "$STATE")" == "$before" ]] || { diff <(echo "$before") "$STATE"; exit 1; }'
 }
@@ -507,7 +509,7 @@ test_mononoki_downloads_when_zip_lacks_it() {  # un zip sin Mononoki dentro: se 
   fake_ttf "$src/zip/off/mononoki/mononoki-Regular.ttf"
   (cd "$src/zip/off" && python3 -I -m zipfile -c "$src/oficial.zip" mononoki) || return 1
   in_minimo dev "
-    MINIMO_ROOT=\"$src\"; fetch() { cp \"$src/oficial.zip\" \"\$2\"; }
+    MINIMO_ROOT=\"$src\"; fetch() { cp \"$src/oficial.zip\" \"\$2\"; }; DESCARGAS[mononoki]=\"x \$(sha256_de \"$src/oficial.zip\")\"
     install_mononoki >/dev/null
     [[ \"\$(mononoki_family)\" == mononoki && ! -e \"\$D/fonts/Minimo/OtraFuente-Regular.ttf\" ]]"
 }
@@ -903,7 +905,10 @@ test_tema_download_failure_keeps_minimo() {  # sin red: aviso, sigue con Minimo 
       grep -q "No se pudo descargar el tema" <<<"$o" || { echo "$t: sin aviso"; echo "$o"; exit 1; }
       [[ -z "$(ls -A "$TEMA_CACHE" 2>/dev/null)" ]] || { echo "$t: quedó basura en la caché"; ls -A "$TEMA_CACHE"; exit 1; }
     done
-    grep -q "230 MB" <<<"$o" || { echo "sin aviso de tamaño para Gently sin git"; exit 1; }'
+    fetch() { echo "no es el archivo fijado" > "$2"; }                 # huella distinta: se descarta
+    S_TEMA=orchis; resolve; apply_tema > "$OUT/tema-$$.out" 2>&1; o=$(cat "$OUT/tema-$$.out")
+    [[ $S_TEMA == minimo ]] && grep -q "no coincide con la huella esperada (sha256)" <<<"$o" || { echo "aceptó otra huella: $o"; exit 1; }
+    [[ -z "$(ls -A "$TEMA_CACHE" 2>/dev/null)" ]] || { echo "quedó la descarga mala"; ls -A "$TEMA_CACHE"; exit 1; }'
 }
 
 test_tema_download_extracts_only_needed() {  # del .tar.gz solo se guardan el estilo y la decoración
@@ -914,7 +919,8 @@ test_tema_download_extracts_only_needed() {  # del .tar.gz solo se guardan el es
     echo x > Kvantum/Orchis/Orchis.kvconfig; echo x > wallpaper/w.jpg; ln -s /etc/passwd plasma/desktoptheme/Orchis/enlace )
   tar -czf "$src/o.tgz" -C "$src" Orchis-kde-main || return 1
   in_minimo dev "
-    fetch() { [[ \$1 == https://codeload.github.com/vinceliuice/Orchis-kde/tar.gz/refs/heads/main ]] && cp \"$src/o.tgz\" \"\$2\"; }
+    DESCARGAS[orchis]=\"\$(descarga_url orchis) \$(sha256_de \"$src/o.tgz\")\"     # la huella del .tar.gz de prueba
+    fetch() { [[ \$1 == https://codeload.github.com/vinceliuice/Orchis-kde/tar.gz/b2a96919eee40264e79db402b915f926436100ad ]] && cp \"$src/o.tgz\" \"\$2\"; }
     d=\$(tema_fuente orchis 2>/dev/null)
     [[ \$d == \$TEMA_CACHE/orchis && -f \$d/.minimo-ok && -d \$d/aurorae/Orchis-dark ]] || { echo \"no quedó en la caché: \$d\"; exit 1; }
     [[ ! -e \$d/Kvantum && ! -e \$d/wallpaper ]] || { echo \"se guardó de más\"; exit 1; }
@@ -1001,6 +1007,7 @@ fake_efecto_js='command() { if [[ "${1:-}" == -v ]]; then [[ " ${SIN:-} " == *" 
     sudo() { echo "sudo $*" >> "$L"; [[ " $* " == *" ${FALLA:-nada} "* ]] && return 1
              [[ "$*" == "apt install -y kwin-effect"* || "$*" == "dnf install -y kwin-effect"* ]] && touch "$OUT/efecto-$$"; return 0; }
     paru() { echo "paru $*" >> "$L"; touch "$OUT/efecto-$$"; }; yay() { echo "yay $*" >> "$L"; touch "$OUT/efecto-$$"; }
+    apt-get() { return 0; }                      # la simulación de apt: no quita nada (nunca el apt real)
     so() { printf "%b\n" "$1" > "$OS_RELEASE"; }'
 
 test_efecto_plan_por_distro() {  # los comandos exactos según la distribución, la sesión y lo que hay instalado
@@ -1039,32 +1046,32 @@ test_efecto_pregunta_en_el_paso() {  # el paso Bordes pregunta [s/N]; solo con �
     paso() { printf "%s\n" "$@" > "$OUT/in-$$"; step_bordes "" < "$OUT/in-$$" > "$OUT/paso-$$" 2>&1; }   # sin subshell: S_BORDES queda
     limpio() { sed "s/\x1b\[[0-9;]*m//g" "$OUT/paso-$$"; }
     for r in n ""; do                                               # «n» y Enter (por defecto: no)
-      paso 3 "$r" ""; o=$(limpio)
+      paso 3 "" "$r" ""; o=$(limpio)
       grep -q "Los bordes necesitan el efecto «Rounded Corners». Se ejecutará:" <<<"$o" \
         && grep -q "sudo apt install -y kwin-effect-roundcorners-x11" <<<"$o" && grep -q "¿Instalarlo ahora? Te pedirá tu contraseña de administrador. \[s/N\]" <<<"$o" \
         || { echo "sin pregunta: $o"; exit 1; }
       [[ ! -s "$L" && $S_BORDES == acento ]] || { echo "«$r»: usó sudo o perdió la elección"; cat "$L"; exit 1; }
       grep -q "no se instala. Tu elección queda guardada" <<<"$o" || { echo "$o"; exit 1; }
     done
-    paso 3 s ""; o=$(limpio)                                                # sí: solo esos comandos, en orden
+    paso 3 "" s ""; o=$(limpio)                                                # sí: solo esos comandos, en orden
     [[ "$(cat "$L")" == "sudo add-apt-repository -y ppa:matinlotfali/kde-rounded-corners
 sudo apt update
 sudo apt install -y kwin-effect-roundcorners-x11" ]] || { echo "comandos:"; cat "$L"; exit 1; }
     grep -q "Efecto instalado." <<<"$o" && grep -q "cerrar sesión y volver a entrar" <<<"$o" || { echo "$o"; exit 1; }
-    : > "$L"; paso 3; o=$(limpio); [[ ! -s "$L" ]] && ! grep -q "Instalarlo" <<<"$o" || { echo "preguntó con el efecto ya instalado"; exit 1; }
+    : > "$L"; paso 3 "" ""; o=$(limpio); [[ ! -s "$L" ]] && ! grep -q "Instalarlo" <<<"$o" || { echo "preguntó con el efecto ya instalado"; exit 1; }
     rm -f "$OUT/efecto-$$"; paso 1; o=$(limpio); ! grep -q "Instalarlo" <<<"$o" && [[ $S_BORDES == no ]] || { echo "preguntó sin bordes"; exit 1; }
-    paso 4 7 n ""; o=$(limpio); grep -q "Instalarlo" <<<"$o" && [[ $S_BORDES == azul ]] || { echo "color de la lista: $S_BORDES $o"; exit 1; }
-    FALLA=update; : > "$L"; paso 2 s ""; rc=$?; o=$(limpio)                # si falla: aviso, sigue, la elección queda
+    paso 4 7 "" n ""; o=$(limpio); grep -q "Instalarlo" <<<"$o" && [[ $S_BORDES == azul ]] || { echo "color de la lista: $S_BORDES $o"; exit 1; }
+    FALLA=update; : > "$L"; paso 2 "" s ""; rc=$?; o=$(limpio)                # si falla: aviso, sigue, la elección queda
     [[ $rc -eq 0 && $S_BORDES == tema ]] && grep -q "No se pudo instalar el efecto (falló: sudo apt update)" <<<"$o" \
       && ! grep -q "apt install" "$L" || { echo "fallo: $o"; cat "$L"; exit 1; }
-    FALLA=""; : > "$L"; so "ID=arch"; SIN="paru yay"; paso 3 ""; o=$(limpio)   # Arch sin ayudante: solo instrucciones
+    FALLA=""; : > "$L"; so "ID=arch"; SIN="paru yay"; paso 3 "" ""; o=$(limpio)   # Arch sin ayudante: solo instrucciones
     ! grep -q "Instalarlo" <<<"$o" && grep -q "AUR: kwin-effect-rounded-corners-x11-git" <<<"$o" && [[ ! -s "$L" ]] || { echo "arch: $o"; exit 1; }
-    SIN=""; CON=paru; paso 3 s ""; o=$(limpio); [[ "$(cat "$L")" == "paru -S --needed kwin-effect-rounded-corners-x11-git" ]] || { echo "paru:"; cat "$L"; exit 1; }
-    rm -f "$OUT/efecto-$$"; : > "$L"; so "ID=ubuntu"; CON=add-apt-repository; SIN=sudo; paso 3 ""; o=$(limpio)   # sin sudo
+    SIN=""; CON=paru; paso 3 "" s ""; o=$(limpio); [[ "$(cat "$L")" == "paru -S --needed kwin-effect-rounded-corners-x11-git" ]] || { echo "paru:"; cat "$L"; exit 1; }
+    rm -f "$OUT/efecto-$$"; : > "$L"; so "ID=ubuntu"; CON=add-apt-repository; SIN=sudo; paso 3 "" ""; o=$(limpio)   # sin sudo
     ! grep -q "Instalarlo" <<<"$o" && grep -q "No encontré sudo" <<<"$o" && [[ ! -s "$L" ]] || { echo "sin sudo: $o"; exit 1; }
-    so "ID=opensuse-tumbleweed"; SIN=""; CON=sudo; paso 3 ""; o=$(limpio)                                       # otra distribución
+    so "ID=opensuse-tumbleweed"; SIN=""; CON=sudo; paso 3 "" ""; o=$(limpio)                                       # otra distribución
     ! grep -q "Instalarlo" <<<"$o" && grep -q "github.com/matinlotfali/KDE-Rounded-Corners" <<<"$o" && [[ ! -s "$L" ]] || { echo "otra: $o"; exit 1; }
-    MINIMO_LANG=en UI=en; so "ID=fedora"; paso 3 n ""; o=$(limpio)
+    MINIMO_LANG=en UI=en; so "ID=fedora"; paso 3 "" n ""; o=$(limpio)
     grep -q "Install it now? It will ask for your administrator password. \[y/N\]" <<<"$o" || { echo "$o"; exit 1; }'
 }
 
@@ -1136,6 +1143,497 @@ test_restore_removes_temas_and_bordes() {  # «Volver a como estaba» quita tema
     grep -qx "kdel kwinrc Round-Corners Size" "$OUT/kw-$$.log" && grep -qx "kdel kwinrc Plugins kwin4_effect_shapecornersEnabled" "$OUT/kw-$$.log" \
       || { echo "no quitó los bordes"; cat "$OUT/kw-$$.log"; exit 1; }
     grep -q "tema_archivos" <<<"$(declare -f do_factory)" || { echo "restablecer de fábrica no conoce los temas"; exit 1; }'
+}
+
+# --- Bordes animados (arcoíris y parpadeo, con la versión del efecto que compila Minimo) ----------
+# sobre fake_efecto_js: git y cmake falsos que anotan, paquetes del PPA «instalados» según PKGS, KWin 6.4.5
+# y un sudo que, al instalar con cmake, deja un shader que conoce «animTime»
+fake_anim_js='EA_SHADERS="$OUT/shaders-$$"; rm -rf "$EA_SHADERS"; mkdir -p "$EA_SHADERS"
+    git() { echo "git $*" >> "$L"; [[ " $* " == *" ${FALLA:-nada} "* ]] && return 1; return 0; }
+    cmake() { if [[ -n "${DESTDIR:-}" ]]; then   # instalación de prueba (sin sudo): deja los archivos que instalaría
+                [[ -n "${SIN_PRUEBA:-}" ]] && return 1
+                mkdir -p "$DESTDIR/usr/lib/qt6/plugins/kwin/effects/plugins" "$DESTDIR/usr/share/kwin/shaders"
+                : > "$DESTDIR/usr/lib/qt6/plugins/kwin/effects/plugins/kwin4_effect_shapecorners.so"; : > "$DESTDIR/usr/share/kwin/shaders/shapecorners.frag"
+                [[ -n "${FUERA_USR:-}" ]] && { mkdir -p "$DESTDIR/etc"; : > "$DESTDIR/etc/x"; }; return 0; fi
+              echo "cmake $*" >> "$L"; [[ " $* " == *" ${FALLA:-nada} "* ]] && return 1; return 0; }
+    apt-get() { [[ "$1" == -s ]] || return 1; local p
+                if [[ "$2" == install ]]; then for p in ${QUITA_AL_INSTALAR:-}; do echo "Remv $p [1.0]"; done; return 0; fi
+                shift 2; for p in "$@" ${ARRASTRA:-}; do echo "Remv $p [1.0]"; done; }
+    dpkg() { [[ "$1" == -S && " ${DUENO:-} " == *" $2 "* ]]; }
+    sudo() { echo "sudo $*" >> "$L"; [[ " $* " == *" ${FALLA:-nada} "* ]] && return 1
+             if [[ "$*" == "cmake --install"* ]]; then mkdir -p "$EA_SHADERS/kwin/shaders"; echo "uniform float animTime;" > "$EA_SHADERS/kwin/shaders/shapecorners.frag"; fi; return 0; }
+    dpkg-query() { [[ " ${PKGS:-} " == *" ${!#} "* ]] && printf "install ok installed"; return 0; }
+    rpm() { [[ " ${PKGS:-} " == *" ${!#} "* ]]; }; pacman() { [[ " ${PKGS:-} " == *" ${!#} "* ]]; }
+    kwin_wayland() { echo "kwin 6.4.5"; }; kwin_x11() { echo "kwin 6.4.5"; }
+    bordes_recargar() { :; }; header() { :; }'
+
+test_bordes_animados_opciones() {  # arcoíris y parpadeo: lista, texto de Reconfigurar, estado y claves de kwinrc
+  in_minimo dev "$fake_temas_js; $fake_efecto_js; $fake_anim_js"'
+    sin() { sed "s/\x1b\[[0-9;]*m//g"; }
+    S_BORDES=arcoiris S_ARCOIRIS=lento S_PARPADEO=si; [[ "$(bordes_text | sin)" == *"Arcoíris · lento · parpadeo suave" ]] || { bordes_text; exit 1; }
+    S_BORDES=acento S_PARPADEO=no; [[ "$(bordes_text | sin)" == *"Color de acento · fijo" ]] || { bordes_text; exit 1; }
+    S_BORDES=no; [[ "$(bordes_text | sin)" == "No, como KDE" ]] || { bordes_text; exit 1; }
+    MINIMO_LANG=en UI=en; S_BORDES=arcoiris S_ARCOIRIS=rapido S_PARPADEO=no; [[ "$(bordes_text | sin)" == *"Rainbow · fast · steady" ]] || { bordes_text; exit 1; }
+    MINIMO_LANG=es UI=es
+    S_BORDES=arcoiris S_ARCOIRIS=medio S_PARPADEO=si; save_state; S_BORDES=no S_ARCOIRIS=estatico S_PARPADEO=no; load_state
+    [[ $S_BORDES == arcoiris && $S_ARCOIRIS == medio && $S_PARPADEO == si ]] || { echo "estado: $S_BORDES $S_ARCOIRIS $S_PARPADEO"; exit 1; }
+    printf "ARCOIRIS=loco\nPARPADEO=quizas\n" >> "$STATE"; load_state; [[ $S_ARCOIRIS == medio && $S_PARPADEO == si ]] || { echo "aceptó valores raros"; exit 1; }
+    K="$OUT/kw-$$.log"; touch "$OUT/efecto-$$"
+    while IFS="|" read -r b a p rb per pu; do
+      : > "$K"; S_BORDES=$b S_ARCOIRIS=$a S_PARPADEO=$p; resolve; apply_bordes >/dev/null 2>&1
+      for k in "OutlineRainbow $rb" "OutlineRainbowPeriod $per" "OutlineRainbowSaturation 0.55" "OutlinePulse $pu" "OutlinePulsePeriod 4" \
+               "OutlinePulseMin 0.35" "AnimateInactiveOutline false"; do
+        grep -qx "kw kwinrc Round-Corners $k" "$K" || { echo "$b/$a/$p: falta $k"; grep Outline "$K"; exit 1; }
+      done
+      for k in "${BORDE_KEYS[@]}"; do grep -q "^kw kwinrc Round-Corners $k " "$K" || { echo "$b: sin escribir $k"; exit 1; }; done
+    done <<FIN
+arcoiris|estatico|no|true|0|false
+arcoiris|lento|no|true|20|false
+arcoiris|medio|si|true|8|true
+arcoiris|rapido|no|true|3|false
+acento|lento|si|false|0|true
+tema|estatico|no|false|0|false
+#a1b2c3|rapido|si|false|0|true
+FIN
+    : > "$K"; S_BORDES=arcoiris; resolve; apply_bordes >/dev/null 2>&1      # arcoíris: el acento como respaldo del efecto normal
+    grep -qx "kw kwinrc Round-Corners ActiveOutlineUsePalette true" "$K" || { echo "arcoíris sin acento de respaldo"; exit 1; }
+    : > "$K"; APPLIED_BORDES=arcoiris S_BORDES=no; mkdir -p "$BACKUP_DIR"; apply_bordes >/dev/null 2>&1  # apagar: sin claves de Minimo
+    grep -qx "kdel kwinrc Round-Corners OutlineRainbow" "$K" && grep -qx "kdel kwinrc Round-Corners OutlinePulse" "$K" || { echo "no quitó las claves"; cat "$K"; exit 1; }
+    S_BORDES=no S_PARPADEO=si; ! bordes_animados || { echo "«no» no se anima"; exit 1; }
+    S_BORDES=tema S_PARPADEO=si; bordes_animados || exit 1; S_PARPADEO=no; ! bordes_animados || exit 1
+    S_BORDES=arcoiris; bordes_animados'
+}
+
+test_bordes_animados_cli() {  # --bordes arcoiris, --arcoiris y --parpadeo: se validan y salen en --help
+  local o
+  o=$(run_minimo dev --help)
+  if ! { grep -q -- "--arcoiris estatico|lento|medio|rapido   --parpadeo si|no" <<<"$o" && grep -q -- "--reconstruir-efecto" <<<"$o" \
+         && grep -q -- "--bordes no|tema|acento|arcoiris" <<<"$o"; }; then echo "falta en --help"; return 1; fi
+  o=$(MINIMO_LANG=en run_minimo dev --help); grep -q -- "rebuild the animated-borders effect" <<<"$o" || { echo "falta en --help (en)"; return 1; }
+  o=$(run_minimo dev --arcoiris loco 2>&1); grep -q "Valor no válido: loco" <<<"$o" || { echo "$o"; return 1; }
+  o=$(run_minimo dev --parpadeo quizas 2>&1); grep -q "Valor no válido: quizas" <<<"$o" || { echo "$o"; return 1; }
+  o=$(run_minimo dev --bordes arcoiris --arcoiris rapido --parpadeo si --bordes zz 2>&1)
+  if ! grep -q "Valor no válido: zz" <<<"$o" || grep -q "Valor no válido: \(arcoiris\|rapido\|si\)" <<<"$o"; then echo "$o"; return 1; fi
+  in_minimo dev '[[ -n "$(find_by_key ARCOIRIS lento)" && -n "$(find_by_key PARPADEOS si)" ]] && borde_valido arcoiris'
+}
+
+test_bordes_animados_paso() {  # el paso: arcoíris → movimiento → animación; un color → animación; «No» termina; volver
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    ALLOW_BACK=1; so "ID=ubuntu"; XDG_SESSION_TYPE=wayland; CON="sudo kwin_wayland"
+    mkdir -p "$EA_SHADERS/kwin/shaders"; echo animTime > "$EA_SHADERS/kwin/shaders/shapecorners.frag"   # ya compilado: no pregunta
+    paso() { printf "%s\n" "$@" > "$OUT/in-$$"; step_bordes "" < "$OUT/in-$$" > "$OUT/paso-$$" 2>&1; }
+    limpio() { sed "s/\x1b\[[0-9;]*m//g" "$OUT/paso-$$"; }
+    paso 5 2 2; [[ $S_BORDES == arcoiris && $S_ARCOIRIS == lento && $S_PARPADEO == si ]] || { echo "arcoíris: $S_BORDES $S_ARCOIRIS $S_PARPADEO"; limpio; exit 1; }
+    o=$(limpio)
+    for s in "5   Arcoíris" "colores suaves que rodean la ventana" "Movimiento del arcoíris" "1   Estático" "2   Lento" "una vuelta cada 20 s" \
+             "3   Medio" "una vuelta cada 8 s" "4   Rápido" "una vuelta cada 3 s" "Animación del borde" "1   Fijo" "2   Parpadeo suave" \
+             "se enciende y se apaga despacio, cada 4 s" "1   No, como KDE"; do
+      grep -q -- "$s" <<<"$o" || { echo "falta en la pantalla: $s"; echo "$o"; exit 1; }
+    done
+    S_ARCOIRIS=estatico S_PARPADEO=no; paso 3 ""; [[ $S_BORDES == acento && $S_PARPADEO == no ]] || { echo "acento: $S_BORDES $S_PARPADEO"; exit 1; }
+    ! grep -q "Movimiento del arcoíris" "$OUT/paso-$$" && grep -q "Animación del borde" "$OUT/paso-$$" || { echo "un color no pregunta el movimiento"; exit 1; }
+    paso 1; [[ $S_BORDES == no ]] && ! grep -q "Animación del borde" "$OUT/paso-$$" || { echo "«No» siguió preguntando"; exit 1; }
+    paso 5 0 2 2; [[ $S_BORDES == tema && $S_PARPADEO == si ]] || { echo "volver desde el movimiento: $S_BORDES $S_PARPADEO"; exit 1; }
+    paso 5 1 0 2 1; [[ $S_BORDES == tema && $S_PARPADEO == no ]] || { echo "volver desde la animación: $S_BORDES $S_PARPADEO"; exit 1; }
+    [[ ! -s "$L" ]] || { echo "ejecutó algo"; cat "$L"; exit 1; }'
+}
+
+test_bordes_animados_deteccion() {  # la versión de Minimo se reconoce por «animTime»; la del PPA, no
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    ! efecto_animado || { echo "sin efecto"; exit 1; }
+    mkdir -p "$EA_SHADERS/kwin/shaders" "$EA_SHADERS/kwin-x11/shaders"
+    echo "uniform float outlineThickness;" > "$EA_SHADERS/kwin/shaders/shapecorners.frag"; ! efecto_animado || { echo "PPA tomado por animado"; exit 1; }
+    echo "uniform float animTime;" > "$EA_SHADERS/kwin-x11/shaders/shapecorners_core.frag"; efecto_animado || { echo "X11 animado no detectado"; exit 1; }
+    rm "$EA_SHADERS/kwin-x11/shaders/shapecorners_core.frag"; echo "uniform float animTime;" >> "$EA_SHADERS/kwin/shaders/shapecorners.frag"
+    efecto_animado || { echo "Wayland animado no detectado"; exit 1; }
+    grep -q "^uniform float animTime;" <(payload minimo-animado.patch | sed -n "s/^+//p") || { echo "el parche no define animTime"; exit 1; }'
+}
+
+test_bordes_animados_plan() {  # los comandos exactos: Kubuntu Wayland/X11 (quitando el PPA), Fedora y Arch
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    S="~/.cache/minimo/efecto-bordes/src"; R="https://github.com/matinlotfali/KDE-Rounded-Corners.git"; C=ad2247d8aff70db42d6485ffa767172db565bec1
+    FIN="git clone -q $R $S;git -C $S checkout -q -f $C;git -C $S clean -q -f -d -x;git -C $S apply ~/.cache/minimo/efecto-bordes/minimo-animado.patch"
+    CM="cmake -S $S -B $S/build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release"; B="cmake --build $S/build -j;sudo cmake --install $S/build"
+    APT="sudo apt install -y git cmake g++ make extra-cmake-modules kwin-dev qt6-base-private-dev qt6-base-dev-tools libkf6kcmutils-dev libdrm-dev gettext"
+    DNF="sudo dnf install -y git cmake gcc-c++ make extra-cmake-modules kwin-devel kf6-kconfigwidgets-devel libepoxy-devel kf6-kcmutils-devel kf6-ki18n-devel qt6-qtbase-private-devel wayland-devel libdrm-devel"
+    PAC="sudo pacman -S --needed --noconfirm git cmake extra-cmake-modules base-devel vulkan-headers"
+    while IFS="|" read -r os ses con sin pkgs want; do
+      so "$os"; XDG_SESSION_TYPE=$ses CON=$con SIN=$sin PKGS=$pkgs; efecto_animado_plan
+      got=$(IFS=";"; echo "${EA_CMDS[*]}")
+      [[ $EA_TIPO == sudo && "$got" == "$want" ]] || { printf "%s/%s: %s\n[%s]\nquería:\n[%s]\n" "$os" "$ses" "$EA_TIPO" "$got" "$want"; exit 1; }
+    done <<LISTA
+ID=kubuntu\nID_LIKE=ubuntu debian|wayland|sudo dpkg-query||kwin-effect-roundcorners|sudo apt remove -y kwin-effect-roundcorners;$APT;$FIN;$CM;$B
+ID=kubuntu\nID_LIKE=ubuntu debian|x11|sudo dpkg-query||kwin-effect-roundcorners-x11|sudo apt remove -y kwin-effect-roundcorners-x11;$APT kwin-x11-dev;$FIN;$CM -DKWIN_X11=ON;$B
+ID=ubuntu|wayland|sudo dpkg-query|||$APT;$FIN;$CM;$B
+ID=neon\nID_LIKE="ubuntu debian"|wayland|sudo dpkg-query||kwin-effect-roundcorners-neon|sudo apt remove -y kwin-effect-roundcorners-neon;$APT;$FIN;$CM;$B
+ID=fedora|wayland|sudo rpm|dpkg-query|kwin-effect-roundcorners|sudo rpm -e kwin-effect-roundcorners;$DNF;$FIN;$CM;$B
+ID=fedora|x11|sudo rpm|dpkg-query||$DNF kwin-x11-devel;$FIN;$CM -DKWIN_X11=ON;$B
+ID=arch|wayland|sudo pacman|dpkg-query rpm|kwin-effect-rounded-corners-git|sudo pacman -R --noconfirm kwin-effect-rounded-corners-git;$PAC;$FIN;$CM;$B
+ID=endeavouros\nID_LIKE=arch|x11|sudo pacman|dpkg-query rpm||$PAC kwin-x11;$FIN;$CM -DKWIN_X11=ON;$B
+LISTA
+    mkdir -p "$EA_DIR/src/.git"; so "ID=ubuntu"; XDG_SESSION_TYPE=wayland CON="sudo dpkg-query" SIN="" PKGS=""; efecto_animado_plan   # ya clonado
+    [[ "${EA_CMDS[1]}" == "git -C $S checkout -q -f $C" ]] || { echo "volvió a clonar: ${EA_CMDS[1]}"; exit 1; }
+    SIN="sudo"; efecto_animado_plan; [[ $EA_TIPO == sin-sudo ]] || { echo "sin sudo: $EA_TIPO"; exit 1; }
+    so "ID=opensuse-tumbleweed"; SIN=""; efecto_animado_plan; [[ $EA_TIPO == enlace ]] || { echo "otra: $EA_TIPO"; exit 1; }'
+}
+
+test_bordes_animados_pregunta() {  # [s/N]: no = nada se ejecuta; sí = esos comandos en orden; si falla, sigue y guarda la elección
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    ALLOW_BACK=1; so "ID=kubuntu\nID_LIKE=ubuntu debian"; XDG_SESSION_TYPE=wayland; CON="sudo dpkg-query kwin_wayland"; PKGS=kwin-effect-roundcorners
+    paso() { printf "%s\n" "$@" > "$OUT/in-$$"; step_bordes "" < "$OUT/in-$$" > "$OUT/paso-$$" 2>&1; }
+    limpio() { sed "s/\x1b\[[0-9;]*m//g" "$OUT/paso-$$"; }
+    for r in n ""; do
+      : > "$L"; paso 5 1 1 "$r" ""; o=$(limpio)
+      grep -q "Para el arcoíris y el parpadeo, Minimo compila su propia versión del efecto. Se ejecutará:" <<<"$o" \
+        && grep -q "sudo apt remove -y kwin-effect-roundcorners" <<<"$o" && grep -q "sudo cmake --install ~/.cache/minimo/efecto-bordes/src/build" <<<"$o" \
+        && grep -q "¿Continuar? Te pedirá tu contraseña. \[s/N\]" <<<"$o" || { echo "sin pregunta: $o"; exit 1; }
+      [[ ! -s "$L" && $S_BORDES == arcoiris ]] || { echo "«$r»: ejecutó algo o perdió la elección"; cat "$L"; exit 1; }
+      grep -q "no se compila. Tu elección queda guardada" <<<"$o" || { echo "$o"; exit 1; }
+    done
+    : > "$L"; paso 3 2 s ""; o=$(limpio)                                    # sí (acento con parpadeo)
+    S="$HOME/.cache/minimo/efecto-bordes/src"
+    want="sudo apt remove -y kwin-effect-roundcorners
+sudo apt install -y git cmake g++ make extra-cmake-modules kwin-dev qt6-base-private-dev qt6-base-dev-tools libkf6kcmutils-dev libdrm-dev gettext
+git clone -q https://github.com/matinlotfali/KDE-Rounded-Corners.git $S
+git -C $S checkout -q -f ad2247d8aff70db42d6485ffa767172db565bec1
+git -C $S clean -q -f -d -x
+git -C $S apply $HOME/.cache/minimo/efecto-bordes/minimo-animado.patch
+cmake -S $S -B $S/build -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release
+cmake --build $S/build -j
+sudo cmake --install $S/build"
+    [[ "$(cat "$L")" == "$want" ]] || { echo "comandos:"; cat "$L"; exit 1; }
+    grep -q "Efecto instalado." <<<"$o" && [[ $S_BORDES == acento && $S_PARPADEO == si ]] || { echo "$o"; exit 1; }
+    cmp -s "$EA_DIR/minimo-animado.patch" "$ROOT/assets/rounded-corners/minimo-animado.patch" || { echo "parche distinto"; exit 1; }
+    grep -qx "KWIN=6.4.5" "$EA_CONF" && grep -qx "COMMIT=ad2247d8aff70db42d6485ffa767172db565bec1" "$EA_CONF" || { echo "conf:"; cat "$EA_CONF"; exit 1; }
+    : > "$L"; paso 5 1 2; ! grep -q "Continuar" "$OUT/paso-$$" && [[ ! -s "$L" ]] || { echo "preguntó con el efecto ya compilado"; exit 1; }
+    rm -rf "$EA_SHADERS/kwin"; FALLA="--build"; : > "$L"; paso 5 4 1 s ""; rc=$?; o=$(limpio)   # falla: aviso, sigue, la elección queda
+    [[ $rc -eq 0 && $S_BORDES == arcoiris && $S_ARCOIRIS == rapido ]] && grep -q "No se pudo compilar o instalar el efecto (falló: cmake --build" <<<"$o" \
+      && ! grep -q "cmake --install" "$L" || { echo "fallo: $o"; cat "$L"; exit 1; }
+    FALLA=""; : > "$L"; paso 2 1; [[ ! -s "$L" ]] && ! grep -q "Continuar" "$OUT/paso-$$" || { echo "sin animación no hace falta compilar"; exit 1; }'
+}
+
+test_bordes_animados_sin_tty() {  # sin pantalla: compila solo con --instalar-efecto; si no, aviso y borde fijo
+  in_minimo dev "$fake_temas_js; $fake_efecto_js; $fake_anim_js"'
+    so "ID=ubuntu"; XDG_SESSION_TYPE=wayland; CON="sudo dpkg-query kwin_wayland"; touch "$OUT/efecto-$$"
+    S_BORDES=arcoiris S_ARCOIRIS=medio; resolve; o=$(apply_bordes 2>&1)
+    [[ ! -s "$L" ]] && grep -q "bash minimo.sh --reconstruir-efecto" <<<"$o" && [[ ! -e "$HOME/.config/autostart/minimo-efecto-bordes.desktop" ]] \
+      || { echo "sin la opción: $o"; cat "$L"; exit 1; }
+    INSTALAR_EFECTO=1; o=$(apply_bordes 2>&1); grep -q "sudo cmake --install" "$L" && efecto_animado || { echo "con la opción: $o"; exit 1; }
+    a="$HOME/.config/autostart/minimo-efecto-bordes.desktop"
+    grep -qx "X-Minimo=1" "$a" && grep -q "^Exec=sh \"$D/minimo/efecto-vigia.sh\"" "$a" && [[ -x "$D/minimo/efecto-vigia.sh" ]] || { echo "sin aviso al iniciar sesión"; exit 1; }
+    S_BORDES=tema S_PARPADEO=no; resolve; apply_bordes >/dev/null 2>&1; [[ ! -e "$a" ]] || { echo "el aviso quedó sin animación"; exit 1; }'
+}
+
+test_bordes_animados_reconstruir() {  # --reconstruir-efecto: pregunta (o --si), compila de nuevo y anota la versión de KWin
+  local o; o=$(run_minimo dev --reconstruir-efecto 2>&1) || { echo "$o"; return 1; }
+  if grep -q "Opción desconocida" <<<"$o"; then echo "$o"; return 1; fi
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    so "ID=fedora"; XDG_SESSION_TYPE=wayland; CON="sudo rpm kwin_wayland"; SIN=dpkg-query
+    INTERACTIVE=0 YES=0; o=$(reconstruir_efecto 2>&1); [[ ! -s "$L" ]] && grep -q "añade --si" <<<"$o" || { echo "sin --si: $o"; exit 1; }
+    INTERACTIVE=1; o=$(reconstruir_efecto <<<"n" 2>&1); [[ ! -s "$L" ]] && grep -q "volverá a compilar" <<<"$o" && grep -q "sudo dnf install -y git" <<<"$o" \
+      || { echo "dijo que no: $o"; cat "$L"; exit 1; }
+    reconstruir_efecto <<<"s" > "$OUT/r-$$" 2>&1; grep -q "Listo. Cierra sesión" "$OUT/r-$$" && [[ $(tail -n1 "$L") == "sudo cmake --install "* ]] \
+      && grep -qx "KWIN=6.4.5" "$EA_CONF" || { cat "$OUT/r-$$" "$L"; exit 1; }
+    : > "$L"; INTERACTIVE=0 YES=1; kwin_wayland() { echo "kwin 6.5.0"; }; reconstruir_efecto >/dev/null 2>&1
+    grep -q "^sudo dnf install" "$L" && grep -qx "KWIN=6.5.0" "$EA_CONF" || { echo "con --si"; cat "$L"; exit 1; }
+    FALLA="--install"; : > "$L"; reconstruir_efecto > "$OUT/r-$$" 2>&1 || { echo "se detuvo"; exit 1; }
+    grep -q "No se pudo compilar" "$OUT/r-$$" && ! grep -q "Listo" "$OUT/r-$$" || { cat "$OUT/r-$$"; exit 1; }'
+}
+
+test_bordes_animados_aviso_version() {  # al iniciar sesión: avisa solo si KWin cambió de versión
+  local d; d=$(mktemp -d "$WORK/vigia.XXXXXX"); mkdir -p "$d/bin" "$d/home/.config/minimo"
+  in_minimo dev "resolve; efecto_vigia true; cat \"\$D/minimo/efecto-vigia.sh\"" > "$d/vigia.sh" || return 1
+  grep -q '^lang="es"' "$d/vigia.sh" || { echo "sin idioma"; return 1; }
+  printf '#!/bin/sh\necho "kwin 6.5.0"\n' > "$d/bin/kwin_wayland"; printf '#!/bin/sh\nprintf "%%s|" "$@" > "%s/aviso"\n' "$d" > "$d/bin/notify-send"
+  chmod +x "$d/bin/"*
+  v() { rm -f "$d/aviso"; env -i HOME="$d/home" PATH="$d/bin:/usr/bin:/bin" XDG_SESSION_TYPE=wayland sh "$d/vigia.sh"; }
+  printf 'KWIN=6.5.0\n' > "$d/home/.config/minimo/efecto-bordes.conf"; v || return 1; if [[ -e "$d/aviso" ]]; then echo "avisó sin cambio"; return 1; fi
+  printf 'KWIN=6.4.5\n' > "$d/home/.config/minimo/efecto-bordes.conf"; v
+  if ! { grep -q "Plasma se actualizó (KWin 6.4.5 → 6.5.0)" "$d/aviso" && grep -q "bash minimo.sh --reconstruir-efecto" "$d/aviso"; }; then
+    echo "sin aviso"; cat "$d/aviso"; return 1
+  fi
+  rm "$d/home/.config/minimo/efecto-bordes.conf"; v || return 1; if [[ -e "$d/aviso" ]]; then echo "avisó sin efecto de Minimo"; return 1; fi
+}
+
+test_bordes_animados_restaurar() {  # Restaurar y de fábrica: quitan el aviso y muestran (sin ejecutar) cómo desinstalar
+  in_minimo dev "$fake_temas_js; $fake_efecto_js; $fake_anim_js"'
+    shell_stop() { :; }; shell_start() { :; }; systemctl() { :; }; fondo_vigia() { :; }; dolphin_fast() { :; }; bashrc_block() { :; }
+    remove_entornos() { :; }; fc-cache() { :; }
+    resolve; efecto_vigia true; mkdir -p "$EA_DIR/src/build" "$BACKUP_DIR"; : > "$BACKUP_DIR/.archivos"; echo /usr/lib/x.so > "$EA_DIR/src/build/install_manifest.txt"
+    o=$(do_restore 2>&1)
+    grep -qF "sudo xargs rm -f < ~/.cache/minimo/efecto-bordes/src/build/install_manifest.txt" <<<"$o" || { echo "$o"; exit 1; }
+    [[ ! -s "$L" && ! -e "$HOME/.config/autostart/minimo-efecto-bordes.desktop" ]] || { echo "ejecutó algo o quedó el aviso"; cat "$L"; exit 1; }
+    [[ -f "$EA_DIR/src/build/install_manifest.txt" ]] || { echo "borró la lista de archivos instalados"; exit 1; }
+    grep -q "efecto_vigia false" <<<"$(declare -f do_factory)" && grep -q "efecto_nota_desinstalar" <<<"$(declare -f do_factory)" || exit 1'
+}
+
+test_bordes_animados_parche_en_bundle() {  # el parche viaja en dist/minimo.sh sin cambiar un byte
+  in_minimo bundle 'payload minimo-animado.patch' | cmp - "$ROOT/assets/rounded-corners/minimo-animado.patch"
+}
+
+# --- Ícono del menú: logo, gato e imágenes PNG ----------------------------------------------------
+test_menu_iconos_opciones() {  # logo de la distro, gato y una opción por PNG; las formas viejas ya no están
+  local want got f w h
+  want=$(printf '%s\n' distro gato; cd "$ROOT/assets/icons/menu" && for f in *.png; do echo "${f%.png}"; done | LC_ALL=C sort)
+  got=$(in_minimo dev 'for x in "${LAUNCHERS[@]}"; do echo "${x%%|*}"; done')   # mismo orden que los archivos (C)
+  [[ "$got" == "$want" ]] || { diff <(echo "$want") <(echo "$got"); return 1; }
+  in_minimo dev '[[ $S_ICONO == distro && ${RECOMENDADO[LAUNCHERS]} == distro ]] || { echo "predeterminado: $S_ICONO"; exit 1; }
+    for k in terminal hexagono montana orbita rombo cuadricula; do [[ -z "$(find_by_key LAUNCHERS $k)" ]] || { echo "sigue: $k"; exit 1; }; done
+    [[ "$(name_of LAUNCHERS mint-colot)" == "Mint (color)" && "$(name_of LAUNCHERS opensuce)" == openSUSE && "$(name_of LAUNCHERS redhat)" == "Red Hat" ]] || exit 1
+    MINIMO_LANG=en UI=en; [[ "$(name_of LAUNCHERS arch-color)" == "Arch (colour)" && "$(name_of LAUNCHERS nube-linux)" == "Linux cloud" ]] || exit 1' || return 1
+  for f in "$ROOT"/assets/icons/menu/*.png; do   # PNG de verdad, cuadrado y de 512 px como mucho
+    [[ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" == 89504e470d0a1a0a ]] || { echo "no es PNG: $f"; return 1; }
+    w=$(od -An -tu1 -j16 -N4 "$f" | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4 }')
+    h=$(od -An -tu1 -j20 -N4 "$f" | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4 }')
+    [[ $w -eq $h && $w -le 512 && $w -ge 64 ]] || { echo "$f: ${w}x$h"; return 1; }
+  done
+  ! ls "$ROOT"/assets/icons/{terminal,hexagono,montana,orbita,rombo}.svg 2>/dev/null || { echo "quedaron SVG sin uso"; return 1; }
+}
+
+test_menu_iconos_png_en_bundle() {  # los PNG viajan en base64 dentro de dist/minimo.sh y salen idénticos
+  grep -q "^base64 -d <<'MINIMO_EOF'$" "$BUNDLE" || { echo "sin base64"; return 1; }
+  in_minimo bundle 'for f in "$ROOT"/assets/icons/menu/*.png; do payload "menu-${f##*/}" | cmp - "$f" || exit 1; done'
+}
+
+test_menu_iconos_instala_png() {  # va a hicolor/256x256/apps con nombre nuevo; el anterior se borra
+  in_minimo dev '
+    S_ICONO=ubuntu-color; resolve; icono_png; a=$LAUNCHER_ICON
+    dir="$D/icons/hicolor/256x256/apps"
+    if [[ -f /usr/share/icons/hicolor/index.theme ]]; then [[ $a == minimo-menu-ubuntu-color-* && -f "$dir/$a.png" ]] || { echo "nombre: $a"; exit 1; }
+      cmp -s "$dir/$a.png" "$ROOT/assets/icons/menu/ubuntu-color.png" || { echo "PNG distinto"; exit 1; }
+    else [[ $a == "$dir"/minimo-menu-ubuntu-color-*.png && -f $a ]] || { echo "sin índice de hicolor: $a"; exit 1; }; fi
+    grep -q "icono_png" <<<"$(declare -f apply_files)" && grep -q "256x256/apps/\"minimo-menu-\*" <<<"$(declare -f apply_files)" || { echo "apply_files"; exit 1; }
+    grep -q "256x256/apps" <<<"$(declare -f do_factory; declare -f remove_minimo_files)" || { echo "no se quitan al restaurar"; exit 1; }'
+}
+
+test_menu_iconos_migracion() {  # configuraciones con un ícono quitado pasan al logo de la distribución
+  in_minimo dev '
+    for v in terminal hexagono montana orbita rombo cuadricula; do
+      mkdir -p "$CONF_DIR"; printf "ICONO=%s\n" "$v" > "$STATE"; S_ICONO=gato; load_state
+      [[ $S_ICONO == distro ]] || { echo "$v → $S_ICONO"; exit 1; }
+    done
+    for v in gato arch-color zorin distro; do printf "ICONO=%s\n" "$v" > "$STATE"; S_ICONO=x; load_state; [[ $S_ICONO == "$v" ]] || { echo "$v → $S_ICONO"; exit 1; }; done
+    printf "ICONO=\$(rm -rf ~)\n" > "$STATE"; S_ICONO=gato; load_state; [[ $S_ICONO == gato ]] || exit 1' || return 1
+  local o
+  o=$(run_minimo dev --icono montana 2>&1); grep -q "«montana» ya no está entre los íconos del menú; se usa el logo de tu distribución." <<<"$o" || { echo "$o"; return 1; }
+  o=$(run_minimo dev --icono zz 2>&1); grep -q "Valor no válido: zz" <<<"$o" || { echo "$o"; return 1; }
+  o=$(run_minimo dev --help); grep -q -- "--icono distro|gato|una imagen: arch, arch-color" <<<"$o" || { echo "falta en --help"; return 1; }
+}
+
+test_menu_iconos_paso() {  # el paso: el gato sigue con su color; las imágenes no preguntan nada más
+  in_minimo dev '
+    ALLOW_BACK=1; header() { :; }
+    paso() { printf "%s\n" "$@" > "$OUT/in-$$"; step_icono "" < "$OUT/in-$$" > "$OUT/paso-$$" 2>&1; }
+    paso 2 3; [[ $S_ICONO == gato && $S_GATO == negro ]] || { echo "gato: $S_ICONO $S_GATO"; exit 1; }
+    paso 4; [[ $S_ICONO == arch-color ]] && ! grep -q "Color del gato" "$OUT/paso-$$" || { echo "imagen: $S_ICONO"; exit 1; }
+    paso 2 0 23; [[ $S_ICONO == zorin ]] || { echo "volver desde el color del gato: $S_ICONO"; exit 1; }
+    o=$(sed "s/\x1b\[[0-9;]*m//g" "$OUT/paso-$$")
+    grep -q " 1   Logo de tu distribución" <<<"$o" && grep -q "23   Zorin " <<<"$o" && grep -q "Elige 1-23" <<<"$o" || { echo "$o"; exit 1; }'
+}
+
+test_menu_iconos_blancos() {  # cada silueta negra (y solo esas) tiene su versión blanca, con el mismo alfa
+  local negros blancos
+  negros=$(in_minimo dev 'printf "%s\n" $SILUETAS' | LC_ALL=C sort)
+  blancos=$(cd "$ROOT/assets/icons/menu/blanco" && for f in *.png; do echo "${f%.png}"; done | LC_ALL=C sort)
+  [[ "$negros" == "$blancos" && $(wc -l <<<"$negros") -eq 14 ]] || { diff <(echo "$negros") <(echo "$blancos"); return 1; }
+  in_minimo dev 'for k in $SILUETAS; do [[ "$(field "$(row_of LAUNCHERS "$k")" 3)" == "silueta, en blanco o negro" ]] || { echo "descripción: $k"; exit 1; }; done
+    for x in "${LAUNCHERS[@]}"; do k=${x%%|*}; [[ $k == *-colo* || $k == distro || $k == gato || " $SILUETAS " == *" $k "* ]] || { echo "¿silueta? $k"; exit 1; }; done' || return 1
+  command -v python3 >/dev/null || return 77
+  python3 -I "$ROOT/tools/iconos_blancos.py" --comprobar   # alfa idéntico píxel a píxel, todo lo visible en blanco
+}
+
+test_menu_iconos_blancos_en_bundle() {  # viajan en base64 y salen idénticos
+  in_minimo bundle 'for f in "$ROOT"/assets/icons/menu/blanco/*.png; do payload "menu-blanco-${f##*/}" | cmp - "$f" || exit 1; done'
+}
+
+test_menu_iconos_color_automatico() {  # Automático: blanco en oscuro, negro en claro; al cambiar de modo se rehace
+  in_minimo dev '
+    dir="$D/icons/hicolor/256x256/apps"; M="$ROOT/assets/icons/menu"
+    usa() { local f; f=$(ls "$dir"/minimo-menu-*.png); [[ $(wc -l <<<"$f") -eq 1 ]] || { echo "quedaron varios: $f"; exit 1; }; cmp -s "$f" "$1" || { echo "esperaba $1, hay $f"; exit 1; }; }
+    S_ICONO=debian S_GATO=auto S_MODO=oscuro; resolve; apply_files; usa "$M/blanco/debian.png"
+    [[ $LAUNCHER_ICON == minimo-menu-debian-blanco-* || $LAUNCHER_ICON == "$dir"/minimo-menu-debian-blanco-* ]] || { echo "nombre: $LAUNCHER_ICON"; exit 1; }
+    oscuro=$LAUNCHER_ICON; sleep 1
+    S_MODO=claro; resolve; apply_files; usa "$M/debian.png"
+    [[ $LAUNCHER_ICON != "$oscuro" && $LAUNCHER_ICON == *minimo-menu-debian-negro-* ]] || { echo "no cambió: $LAUNCHER_ICON"; exit 1; }
+    kickoff_js | grep -qF "\"$LAUNCHER_ICON\"" || { echo "el menú no recibe el ícono nuevo"; exit 1; }
+    S_GATO=blanco; resolve; rm -f "$dir"/minimo-menu-*; icono_png; usa "$M/blanco/debian.png"   # fijo, aunque el modo sea claro
+    S_GATO=negro S_MODO=oscuro; resolve; rm -f "$dir"/minimo-menu-*; icono_png; usa "$M/debian.png"
+    S_ICONO=ubuntu-color S_GATO=blanco; resolve; rm -f "$dir"/minimo-menu-*; icono_png; usa "$M/ubuntu-color.png"   # a color: tal cual
+    [[ $LAUNCHER_ICON == *minimo-menu-ubuntu-color-[0-9]* ]] || { echo "a color con tinta: $LAUNCHER_ICON"; exit 1; }
+    grep -q "apply_files" <<<"$(declare -f apply_all)" || { echo "Reconfigurar no rehace el ícono"; exit 1; }'
+}
+
+test_menu_iconos_color_paso() {  # «Color del ícono» como el del gato; los de color no lo preguntan
+  in_minimo dev '
+    ALLOW_BACK=1; header() { :; }
+    paso() { printf "%s\n" "$@" > "$OUT/in-$$"; step_icono "" < "$OUT/in-$$" > "$OUT/paso-$$" 2>&1; }
+    paso 5 2; [[ $S_ICONO == debian && $S_GATO == blanco ]] || { echo "debian: $S_ICONO $S_GATO"; exit 1; }
+    o=$(sed "s/\x1b\[[0-9;]*m//g" "$OUT/paso-$$")
+    grep -q "Color del ícono" <<<"$o" && grep -q " 1   Automático " <<<"$o" && grep -q "recomendado" <<<"$o" \
+      && grep -q " 2   Blanco " <<<"$o" && grep -q " 3   Negro " <<<"$o" || { echo "$o"; exit 1; }
+    grep -q "silueta, en blanco o negro" <<<"$o" || { echo "sin descripción nueva"; exit 1; }
+    paso 22 3; [[ $S_ICONO == windows-color ]] && ! grep -q "Color del ícono" "$OUT/paso-$$" || { echo "a color preguntó"; exit 1; }
+    paso 5 0 23 3; [[ $S_ICONO == zorin && $S_GATO == negro ]] || { echo "volver: $S_ICONO $S_GATO"; exit 1; }
+    S_ICONO=debian S_GATO=auto; [[ "$(summary_val 12)" == "Debian · automático" ]] || { echo "Reconfigurar: $(summary_val 12)"; exit 1; }
+    S_ICONO=arch-color; [[ "$(summary_val 12)" == "Arch (color)" ]] || { echo "color: $(summary_val 12)"; exit 1; }
+    MINIMO_LANG=en UI=en; S_ICONO=debian; [[ "$(summary_val 12)" == "Debian · automatic" ]] || { echo "en: $(summary_val 12)"; exit 1; }' || return 1
+  local o   # línea de comandos: --color-icono nuevo y --gato de antes
+  o=$(run_minimo dev --icono debian --color-icono rosa 2>&1); grep -q "Valor no válido: rosa" <<<"$o" || { echo "$o"; return 1; }
+  in_minimo dev 'set -- --color-icono automatico; [[ "$1" == --color-icono ]]' || return 1
+  o=$(run_minimo dev --help); grep -q -- "--color-icono automatico|blanco|negro" <<<"$o" || { echo "falta en --help"; return 1; }
+  grep -q -- '--gato|--color-icono) \[\[ "${2:-}" == automatico \]\] && set -- "$1" auto' "$ROOT/lib/cli.sh" || { echo "«automatico» no pasa a auto"; return 1; }
+}
+
+# --- Seguridad -------------------------------------------------------------------------------
+test_seguridad_descargas_fijadas() {  # todo se baja de un commit o versión fija, con sha256, y por un solo camino
+  in_minimo dev '
+    for k in "${!DESCARGAS[@]}"; do
+      read -r u h <<<"${DESCARGAS[$k]}"
+      [[ "$h" =~ ^[0-9a-f]{64}$ ]] || { echo "$k: sin sha256"; exit 1; }
+      [[ "$u" == https://* && "$u" != *refs/heads* && "$u" != */latest/* && "$u" != */main/* && "$u" != */master/* ]] \
+        || { echo "$k: no está fijada: $u"; exit 1; }
+      [[ "$u" =~ /[0-9a-f]{40}(/|$) || "$u" =~ /releases/download/[0-9][0-9.]*/ ]] || { echo "$k: sin commit ni versión: $u"; exit 1; }
+    done
+    for k in orchis graphite gently colloid tela kora papirus papirus-folders jost mononoki fastfetch-amd64 fastfetch-aarch64; do
+      [[ -n "${DESCARGAS[$k]:-}" ]] || { echo "falta $k"; exit 1; }
+    done' || return 1
+  # nadie más descarga: fetch solo se usa dentro de descargar()
+  local otros; otros=$(grep -rnE '(^|[^_a-z])fetch +"' "$ROOT/lib" | grep -v '^[^:]*lib/descargas.sh:' || true)
+  [[ -z "$otros" ]] || { echo "descargas sin fijar: $otros"; return 1; }
+  ! grep -rnE 'curl |wget |git clone' "$ROOT/lib" | grep -vE 'lib/core.sh:.*fetch\(\)|EA_CMDS|git clone -q \$EA_REPO' || { echo "otra forma de descargar"; return 1; }
+}
+
+test_seguridad_descargar_comprueba_huella() {  # huella distinta o sin herramienta: se borra y falla
+  in_minimo dev '
+    fetch() { printf "contenido" > "$2"; }
+    h=$(printf "contenido" | sha256sum | cut -d" " -f1)
+    DESCARGAS[prueba]="https://example.invalid/a $h"; descargar prueba "$OUT/ok-$$" && [[ "$(cat "$OUT/ok-$$")" == contenido ]] || { echo "no aceptó la buena"; exit 1; }
+    DESCARGAS[prueba]="https://example.invalid/a $(printf %064d 0)"
+    ! descargar prueba "$OUT/mala-$$" >/dev/null 2>&1 && [[ ! -e "$OUT/mala-$$" && ! -e "$OUT/mala-$$.part" ]] || { echo "aceptó una huella distinta"; exit 1; }
+    ! descargar no-existe "$OUT/x-$$" && [[ ! -e "$OUT/x-$$" ]] || { echo "clave desconocida"; exit 1; }
+    fetch() { printf "a medias" > "$2"; return 1; }; DESCARGAS[prueba]="https://example.invalid/a $h"
+    ! descargar prueba "$OUT/f-$$" && [[ ! -e "$OUT/f-$$.part" && ! -e "$OUT/f-$$" ]] || { echo "quedó la descarga fallida"; exit 1; }'
+}
+
+test_seguridad_sudo_comprobado() {  # apt se simula antes de quitar; cmake --install no pisa archivos de otro paquete
+  in_minimo dev "$fake_efecto_js; $fake_anim_js"'
+    so "ID=kubuntu\nID_LIKE=ubuntu debian"; XDG_SESSION_TYPE=wayland; CON="sudo dpkg-query kwin_wayland"; PKGS=kwin-effect-roundcorners
+    efecto_animado_plan
+    ARRASTRA="kubuntu-desktop"; o=$(efecto_animado_instalar 2>&1 || true)                 # apt quitaría otro paquete: nada
+    [[ ! -s "$L" ]] && grep -q "también quitaría: kubuntu-desktop. No se quita nada" <<<"$o" || { echo "apt: $o"; cat "$L"; exit 1; }
+    ARRASTRA=""; QUITA_AL_INSTALAR="plasma-workspace"; : > "$L"; o=$(efecto_animado_instalar 2>&1 || true)   # instalar quitaría algo
+    grep -q "quitaría: plasma-workspace. No se instala nada" <<<"$o" && ! grep -q "^sudo apt install" "$L" || { echo "apt install: $o"; cat "$L"; exit 1; }
+    QUITA_AL_INSTALAR=""; : > "$L"; DUENO="/usr/share/kwin/shaders/shapecorners.frag"
+    mkdir -p "$OUT/raiz-$$"; o=$(efecto_animado_instalar 2>&1 || true)                      # el archivo existe y es de un paquete
+    if [[ -e /usr/share/kwin/shaders/shapecorners.frag ]]; then
+      grep -q "reemplazaría archivos de otro paquete: /usr/share/kwin/shaders/shapecorners.frag" <<<"$o" && ! grep -q "^sudo cmake --install" "$L" \
+        || { echo "dueño: $o"; cat "$L"; exit 1; }
+    fi
+    efecto_dueno() { [[ "$1" == /usr/share/kwin/shaders/shapecorners.frag ]]; }; [[ -e /usr/share/kwin/shaders/shapecorners.frag ]] || efecto_dueno() { return 1; }
+    : > "$L"; FUERA_USR=1; o=$(efecto_animado_instalar 2>&1 || true)
+    grep -q "/etc/x (fuera de /usr)" <<<"$o" && ! grep -q "^sudo cmake --install" "$L" && grep -q "^sudo apt remove" "$L" || { echo "fuera de /usr: $o"; cat "$L"; exit 1; }
+    : > "$L"; FUERA_USR=""; SIN_PRUEBA=1; o=$(efecto_animado_instalar 2>&1 || true)
+    grep -q "No pude preparar la lista de archivos" <<<"$o" && ! grep -q "^sudo cmake --install" "$L" || { echo "sin prueba: $o"; exit 1; }
+    : > "$L"; SIN_PRUEBA=""; efecto_dueno() { return 1; }; efecto_animado_instalar >/dev/null 2>&1 && [[ $(tail -n1 "$L") == "sudo cmake --install "* ]] || { echo "camino bueno"; cat "$L"; exit 1; }
+    [[ ! -e "$EA_DIR/prueba-instalacion" ]] || { echo "quedó la instalación de prueba"; exit 1; }
+    so "ID=fedora"; CON="sudo rpm kwin_wayland"; SIN=dpkg-query; efecto_animado_plan
+    [[ "${EA_CMDS[0]}" == "sudo rpm -e kwin-effect-roundcorners" ]] || { echo "fedora: ${EA_CMDS[0]}"; exit 1; }
+    for c in "${EA_CMDS[@]}"; do [[ "$c" != *"dnf remove"* && "$c" != *"pacman -R"*" -c"* && "$c" != *"-Rs"* ]] || { echo "quita de más: $c"; exit 1; }; done'
+}
+
+test_seguridad_root() {  # como root (o con sudo) se niega antes de tocar nada
+  if ! command -v unshare >/dev/null || ! unshare -r true 2>/dev/null; then echo "sin unshare -r"; return 77; fi
+  local h="$WORK/home-root" o rc; mkdir -p "$h"
+  o=$(unshare -r env -i HOME="$h" PATH="$STUBS:/usr/bin:/bin" MINIMO_LANG=es bash "$BUNDLE" --restaurar 2>&1); rc=$?
+  if [[ $rc -ne 1 ]] || ! grep -q "no como root" <<<"$o"; then echo "rc=$rc $o"; return 1; fi
+  [[ -z "$(ls -A "$h")" ]] || { echo "tocó el HOME"; ls -A "$h"; return 1; }
+  o=$(unshare -r env -i HOME="$h" PATH="$STUBS:/usr/bin:/bin" MINIMO_LANG=es bash "$BUNDLE" --si 2>&1); rc=$?
+  [[ $rc -eq 1 && -z "$(ls -A "$h")" ]] || { echo "instalar como root: $o"; return 1; }
+}
+
+test_seguridad_borrados_acotados() {  # una ruta vacía nunca borra ni mueve ~/.local/share entero
+  in_minimo dev '
+    mkdir -p "$D/mio"; echo x > "$D/mio/a"
+    tema_archivos() { printf "%s\n" "" "/" ".." "../.." "plasma/desktoptheme/minimo-orchis"; }
+    mkdir -p "$D/plasma/desktoptheme/minimo-orchis"
+    tema_quitar
+    [[ -f "$D/mio/a" && ! -e "$D/plasma/desktoptheme/minimo-orchis" ]] || { echo "tema_quitar se salió"; exit 1; }
+    [[ -n "$(declare -f do_factory | grep "!= \*..\*")" ]] || { echo "do_factory sin guarda"; exit 1; }'
+}
+
+test_seguridad_trampa_al_cortar() {  # Ctrl-C a mitad: Plasma vuelve a arrancar y se dice cómo seguir
+  local o
+  o=$(in_minimo dev '
+    shell_stop; echo "parado=$SHELL_PARADO"
+    APLICANDO=apply_tema
+    kill -INT $$; sleep 1; echo "no debería llegar"' 2>&1)
+  if ! grep -q "parado=1" <<<"$o" || grep -q "no debería llegar" <<<"$o"; then echo "$o"; return 1; fi
+  if ! grep -q "Minimo se detuvo a mitad (en «apply_tema»)" <<<"$o" || ! grep -q "bash minimo.sh --restaurar" <<<"$o"; then echo "sin aviso: $o"; return 1; fi
+  o=$(in_minimo dev 'systemctl() { echo "systemctl $*"; }; kstart() { echo "kstart $*"; }; sleep() { :; }; shell_stop >/dev/null; APLICANDO=restaurar; exit 1' 2>&1)
+  if ! grep -q "systemctl --user start plasma-plasmashell" <<<"$o" || ! grep -q "terminar de restaurar" <<<"$o"; then echo "restaurar: $o"; return 1; fi
+  o=$(in_minimo dev 'systemctl() { echo "systemctl $*"; }; sleep() { :; }; KGA_PARADO=1; APLICANDO=fabrica; FABRICA_BK="$HOME/kde-respaldo-x"; exit 1' 2>&1)
+  if ! grep -q "systemctl --user start plasma-kglobalaccel" <<<"$o" \
+     || ! grep -q "Restablecer se detuvo a mitad. Lo que ya se movió está en: .*kde-respaldo-x" <<<"$o"; then echo "fábrica: $o"; return 1; fi
+  o=$(in_minimo dev 'APLICANDO=""; exit 0' 2>&1); [[ -z "$o" ]] || { echo "avisó sin estar aplicando: $o"; return 1; }
+  grep -q 'APLICANDO=\$paso' "$ROOT/lib/apply/all.sh" || return 1
+}
+
+test_seguridad_restaurar_sin_copia_y_dos_veces() {  # sin copia: no hace nada; dos veces seguidas: inofensivo
+  in_minimo dev '
+    shell_stop() { :; }; shell_start() { :; }; systemctl() { :; }; dolphin_fast() { :; }; bashrc_block() { :; }; remove_entornos() { :; }; fc-cache() { :; }
+    mkdir -p "$HOME/.config"; echo "[General]" > "$HOME/.config/kdeglobals"; antes=$(find "$HOME" | sort)
+    o=$(do_restore 2>&1); grep -q "No hay copia de antes de Minimo" <<<"$o" && [[ "$(find "$HOME" | sort)" == "$antes" ]] || { echo "sin copia: $o"; exit 1; }
+    backup_once; do_restore >/dev/null 2>&1; uno=$(find "$HOME" -path "$HOME/.cache" -prune -o -print | sort)
+    do_restore >/dev/null 2>&1; dos=$(find "$HOME" -path "$HOME/.cache" -prune -o -print | sort)
+    [[ "$uno" == "$dos" && -f "$HOME/.config/kdeglobals" ]] || { echo "la segunda restauración cambió algo"; diff <(echo "$uno") <(echo "$dos"); exit 1; }'
+}
+
+test_seguridad_carpetas_vacias() {  # restaurar quita las carpetas que Minimo creó (si quedaron vacías), no las tuyas
+  in_minimo dev '
+    mkdir -p "$D/konsole" "$HOME/.config/autostart"; echo mio > "$HOME/.config/autostart/mio.desktop"
+    backup_once
+    mkdir -p "$D/aurorae/themes" "$D/kwin/effects" "$D/sounds/otro" "$HOME/.config/systemd/user/default.target.wants"
+    carpetas_vacias_quitar
+    [[ ! -e "$D/aurorae" && ! -e "$D/kwin" && ! -e "$HOME/.config/systemd" ]] || { echo "quedaron carpetas vacías de Minimo"; exit 1; }
+    [[ -d "$D/konsole" && -d "$D/sounds/otro" && -f "$HOME/.config/autostart/mio.desktop" ]] || { echo "quitó algo tuyo o no vacío"; exit 1; }
+    rm -f "$BACKUP_DIR/.carpetas"; mkdir -p "$D/aurorae"; carpetas_vacias_quitar; [[ -d "$D/aurorae" ]] || { echo "sin lista, no se toca"; exit 1; }'
+}
+
+test_seguridad_systemd_sin_sesion() {  # sin systemd de usuario (SSH): los enlaces de «enable» se quitan igual
+  in_minimo dev '
+    u="$HOME/.config/systemd/user"; mkdir -p "$u/default.target.wants"; echo x > "$u/minimo-fondo.path"; echo x > "$u/minimo-fondo.service"
+    ln -s "$u/minimo-fondo.path" "$u/default.target.wants/minimo-fondo.path"
+    systemctl() { return 1; }; fondo_vigia false
+    [[ ! -e "$u/minimo-fondo.path" && ! -L "$u/default.target.wants/minimo-fondo.path" ]] || { echo "quedó el enlace"; ls -la "$u" "$u/default.target.wants"; exit 1; }
+    ln -s /nada "$u/default.target.wants/minimo-fondo.path"; fondo_vigia false     # enlace roto, sin unidades
+    [[ ! -L "$u/default.target.wants/minimo-fondo.path" ]] || { echo "enlace roto"; exit 1; }'
+}
+
+test_seguridad_vigias_terminan() {  # sin Plasma, los vigilantes terminan enseguida y no escriben nada
+  local h="$WORK/home-vigias" b="$WORK/bin-vigias" t0
+  mkdir -p "$h/.config/minimo" "$h/.local/share/plasma/wallpapers/org.minimo.fondo" "$b"
+  printf '#!/bin/sh\nexit 1\n' > "$b/qdbus6"; chmod +x "$b/qdbus6"
+  printf '[Containments][1]\nlastScreen=0\nlocation=0\nplugin=org.kde.plasma.folder\nwallpaperplugin=org.kde.image\n' \
+    > "$h/.config/plasma-org.kde.plasma.desktop-appletsrc"
+  t0=$SECONDS
+  env -i HOME="$h" PATH="$b:/usr/bin:/bin" timeout 10 sh "$ROOT/assets/scripts/fondo-vigia.sh" || { echo "fondo-vigia falló o se colgó"; return 1; }
+  [[ $((SECONDS - t0)) -le 3 && ! -e "$h/.local/state/minimo/fondo-sincronizado" ]] || { echo "tardó o escribió estado"; return 1; }
+  printf 'KWIN=6.4.5\n' > "$h/.config/minimo/efecto-bordes.conf"; t0=$SECONDS
+  env -i HOME="$h" PATH="$b:/usr/bin:/bin" timeout 10 sh "$ROOT/assets/scripts/efecto-vigia.sh" || { echo "efecto-vigia"; return 1; }
+  [[ $((SECONDS - t0)) -le 2 ]] || return 1
+  ! grep -qE 'while true|sleep [0-9]{2,}' "$ROOT/assets/scripts/fondo-vigia.sh" "$ROOT/assets/scripts/efecto-vigia.sh" || { echo "bucle"; return 1; }
+  grep -q '^Type=oneshot' <<<"$(in_minimo dev 'declare -f fondo_vigia' | tr -d "'" | sed 's/\\n/\n/g')" || { echo "el servicio no es oneshot"; return 1; }
+}
+
+test_seguridad_fondo_vigia_converge() {  # tras repartir el fondo, la siguiente escritura de Plasma no lo vuelve a llamar
+  fv_setup || return
+  fv_appletsrc "1 0 /img/nuevo.jpg" "2 0 /img/viejo.jpg"
+  fv_run "[$(fv_desk 1 A 0 0 org.minimo.fondo /img/nuevo.jpg),$(fv_desk 2 B -1 0 org.minimo.fondo /img/viejo.jpg)]" A || return 1
+  [[ -e "$WORK/fv-called" ]] || { echo "no repartió"; return 1; }
+  rm -f "$WORK/fv-called"
+  fv_appletsrc "1 0 /img/nuevo.jpg" "2 0 /img/nuevo.jpg"            # lo que Plasma guarda después del reparto
+  fv_run "[]" A
+  [[ ! -e "$WORK/fv-called" ]] || { echo "se volvió a llamar: bucle con Plasma"; return 1; }
 }
 
 # --- Íconos y carpetas --------------------------------------------------------------------
