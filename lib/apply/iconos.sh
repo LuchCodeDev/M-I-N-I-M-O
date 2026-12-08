@@ -170,7 +170,7 @@ iconos_instalar() {  # instala el pack elegido con su variante y su color; 1 si 
 }
 
 iconos_preparar() {  # antes de instalar: baja el pack elegido; si no se puede, Papirus
-  case "$S_ICONOS" in papirus|actual) return 0 ;; esac
+  [[ " ${ICONOS_PACKS[*]} " == *" $S_ICONOS "* ]] || return 0   # Papirus o «mantener»: nada que bajar
   if [[ -z "$(iconos_fuente "$S_ICONOS")" ]]; then
     warn "No se pudieron descargar los íconos $(name_of ICON_PACKS "$S_ICONOS"); se usará Papirus."
     S_ICONOS=papirus

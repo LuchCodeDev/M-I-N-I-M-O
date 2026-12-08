@@ -933,8 +933,9 @@ test_tema_wizard_and_cli() {
     [[ $S_TEMA == minimo && $S_BORDES == no && -z $APPLIED_BORDES ]] || { echo "aceptó valores malos"; exit 1; }'
   local o rc
   o=$(run_minimo bundle --tema fucsia); rc=$?
-  [[ $rc -eq 1 ]] && grep -q 'Valor no válido: fucsia' <<<"$o" || { echo "--tema fucsia: $o"; return 1; }
-  o=$(run_minimo bundle --help); grep -q -- '--tema' <<<"$o" && grep -q -- '--bordes' <<<"$o" || { echo "ayuda sin --tema/--bordes"; return 1; }
+  if ! [[ $rc -eq 1 ]] || ! grep -q 'Valor no válido: fucsia' <<<"$o"; then echo "--tema fucsia: $o"; return 1; fi
+  o=$(run_minimo bundle --help)
+  if ! grep -q -- '--tema' <<<"$o" || ! grep -q -- '--bordes' <<<"$o"; then echo "ayuda sin --tema/--bordes"; return 1; fi
 }
 
 # --- Bordes de ventana --------------------------------------------------------------------
