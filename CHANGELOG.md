@@ -3,6 +3,22 @@
 ## Sin publicar
 
 ### Nuevo
+- **Íconos y carpetas** (paso 4, antes «Color de las carpetas»): elige el pack de íconos
+  —Papirus, Colloid, Tela Circle o Kora (`--iconos papirus|colloid|tela|kora|actual`)— y después
+  el color de sus carpetas: del acento (también Automático), uno de la lista o el original del
+  pack (`--carpetas acento|original|<color>`). La variante clara u oscura sigue al modo. Colloid,
+  Tela Circle y Kora se descargan una vez a `~/.cache/minimo/iconos/` y se instalan en
+  `~/.local/share/icons` con nombres de Minimo; «Volver a como estaba» los quita. Las carpetas de
+  Kora se recolorean desde la copia original (necesita `python3`). Si la descarga falla, se usa
+  Papirus. `--carpetas actual` y las configuraciones guardadas siguen valiendo.
+- **Asistente y Reconfigurar más claros**: los 19 pasos se agrupan en cuatro secciones
+  (Apariencia, Ventanas, Escritorio y Sistema), las mismas en el asistente, el resumen y
+  Reconfigurar. El asistente muestra arriba `Paso 5 de 19 · Apariencia`, cada paso explica en
+  una línea para qué sirve y la opción recomendada lleva la marca «recomendado» (Enter la elige).
+  Reconfigurar muestra el valor actual de cada opción con puntos guía, marca con «• cambiado» lo
+  que cambiaste, dice cuántos cambios aplicará **A** y pregunta antes de salir con **0** si hay
+  cambios sin aplicar. En cada opción, «◂ actual» señala lo que tienes ahora. Los números,
+  las opciones de la línea de comandos y `minimo.conf` no cambian.
 - **Tono del tema**: además de claro u oscuro, 9 tonos (neutro, gris, azul, verde, morado, ámbar,
   naranja, vino y cian) con las mismas paletas que los fondos. Tiñe ventanas, barras, barra de
   título y Konsole conservando la luminosidad. Opción `--tono`; se elige justo después del modo.
@@ -10,12 +26,12 @@
   como ya se mostraba la tarjeta gráfica en VRAM.
 - **Tiempo encendido**: nuevo widget del monitor (`--widgets …,encendido`), también en la
   configuración del fondo.
-- **Cursor** (paso 6): Breeze o mantener el actual (`--cursor breeze|actual`).
+- **Cursor** (paso 8): Breeze o mantener el actual (`--cursor breeze|actual`).
 - **Volver atrás en el asistente**: en cada pantalla, `0` regresa al paso anterior sin perder lo
   elegido; en el resumen final, `0` reabre los pasos para cambiar algo antes de instalar.
 - **Orden del monitor**: «Predeterminado» o «Personalizado», donde eliges el orden de tu lista
   (`--orden ram,cpu,disco`).
-- **Tipografía** (paso 15): escritorio con Minimo (Jost) o la actual (`--tipografia`); la de la
+- **Tipografía** (paso 17): escritorio con Minimo (Jost) o la actual (`--tipografia`); la de la
   terminal (Mononoki o la actual, `--tipografia-terminal`) se elige en el paso Terminal. Mononoki se toma del `Mononoki.zip` que haya
   junto a `minimo.sh` (el oficial o el de Nerd Fonts, del que se usa la variante Mono) o se descarga
   de su versión oficial.
@@ -23,14 +39,51 @@
   «Ver cómo se ven» abre una ventana con un texto de muestra en cada opción, junto a la que ya usas.
   Usa kdialog (o tu navegador si no está); las fuentes se bajan a una carpeta temporal sin
   instalarlas, y si luego las eliges se usa esa misma copia.
-- **Terminal** (paso 16): tipografía de Konsole, **prompt Minimo** (usuario, máquina y carpeta en una
+- **Terminal** (paso 18): tipografía de Konsole, **prompt Minimo** (usuario, máquina y carpeta en una
   línea limpia, escribes debajo, en tu color de acento; bash puro) o mantener el actual, y **resumen
   del sistema** al abrir Konsole al estilo fastfetch: logo, columna de datos en una caja con íconos
   Nerd Font (si tu tipografía los tiene) y fila de colores, todo con el acento de tu tema
   (`--prompt minimo|actual`, `--resumen si|no`). Usa el fastfetch instalado o descarga el oficial
   sin sudo.
+- **El mismo fondo en todos los entornos**: si cambias el fondo en un entorno de escritorio, los
+  demás toman esa misma imagen, pantalla por pantalla (cada monitor conserva el suyo). Lo hace el
+  vigilante del fondo, que guarda el último fondo repartido en `~/.local/state/minimo/`.
+- **Tema del escritorio** (paso 5): Minimo (Breeze), Orchis, Graphite o Gently Color
+  (`--tema minimo|orchis|graphite|gently`). Se descargan una vez a `~/.cache/minimo/temas/` sin
+  contraseña y solo se usan su estilo de Plasma y su decoración de ventanas, con los colores de
+  Minimo; la variante clara u oscura sigue al modo. Con un tema, «Íconos actuales» pasa a ser
+  «Los del tema». Si la descarga falla, se queda el tema de Minimo. Cada vez que instalas o
+  reconfiguras, el tema se recolorea desde la copia original: fondos de barra, menús y globos de
+  ayuda pasan a las clases del esquema de colores (siguen modo, tono y acento, también el
+  Automático) y la barra de título toma los colores de Minimo, con un contorno suave del tono.
+  Máscaras, sombras e íconos del tema no se tocan; `.svgz` incluidos. Necesita `python3`.
+- **Bordes de ventana** (paso 7): una línea fina de color alrededor de cada ventana, sin brillo
+  (`--bordes no|tema|acento|<color>|#RRGGBB`): según el tema (modo y tono), del color de acento
+  (también con Automático), de un color de la lista o uno propio. Usa el efecto de KWin
+  «Rounded Corners», que es opcional. Si falta, el paso de bordes muestra los comandos exactos y
+  pregunta si instalarlo ahora (`[s/N]`, Enter = no): con `s`, `sudo` te pide la contraseña en la
+  terminal (Kubuntu/Ubuntu con el PPA, KDE neon con los paquetes `-neon`, Fedora con Copr,
+  versión `-x11` en X11; en Arch, `paru` o `yay` si los tienes). En otras distribuciones, sin
+  `sudo` o si dices que no, Minimo solo muestra cómo instalarlo; si la instalación falla, guarda tu
+  elección y sigue. Sin menú, solo con `--instalar-efecto`. Restaurar no desinstala el paquete:
+  muestra el comando para quitarlo.
+
+### Documentación
+- **README con vistas previas y créditos.** Tres imágenes nuevas en `docs/`, generadas con los
+  archivos reales que Minimo descarga y recolorea (en una carpeta de prueba, no en un escritorio):
+  `temas.png` (Minimo, Orchis, Graphite y Gently Color en claro y oscuro, y en los tonos vino, azul
+  y verde), `iconos.png` (Papirus, Colloid, Tela Circle y Kora, con sus carpetas en cada color) y
+  `bordes.png` (ilustración de los bordes de ventana con los colores exactos que calcula Minimo).
+  El README las marca como vista previa o ilustración. También se actualizan las características
+  (fondo sincronizado entre entornos, `sudo` solo para el efecto opcional de los bordes), el texto
+  real del asistente y de Reconfigurar, los comandos del efecto Rounded Corners por distribución,
+  qué se deshace al restaurar y nuevos problemas conocidos. Los créditos pasan a una tabla con
+  autor, enlace y licencia de cada proyecto, comprobada en su repositorio, y aclaran que Minimo los
+  descarga de sus repositorios oficiales y no los redistribuye.
 
 ### Cambiado
+- **Reconfigurar** tiene ahora 19 opciones: Tema (5) y Bordes (7) se suman junto a los Botones, y
+  Cursor y las siguientes se corren dos números (Cursor es la 8; Terminal, la 18).
 - El cursor ya no se cambia a Breeze a la fuerza: «Mantener el actual» conserva el tuyo, y
   «Volver a como estaba» devuelve el cursor de antes.
 - La decoración de las ventanas se decide en un solo lugar (antes se escribía dos veces).

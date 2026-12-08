@@ -12,7 +12,7 @@
 #            --icono gato --gato negro --menu minimal --botones color
 #            --barras dos --buscador minimal --lado derecha --orden ram,cpu
 #            --tipografia minimo --tipografia-terminal mononoki --prompt minimo --resumen si
-#            --entornos si --si
+#            --entornos si --tema orchis --bordes tema --si
 #
 #  Código fuente: lib/ (lógica) y assets/ (plantillas). dist/minimo.sh lo genera build.sh.
 # ============================================================================

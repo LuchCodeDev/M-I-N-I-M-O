@@ -17,6 +17,9 @@ lib/apply/apps.sh
 lib/apply/terminal.sh
 lib/apply/sounds.sh
 lib/apply/buttons.sh
+lib/apply/tema.sh
+lib/apply/iconos.sh
+lib/apply/bordes.sh
 lib/apply/layout.sh
 lib/apply/entornos.sh
 lib/apply/all.sh

@@ -48,3 +48,5 @@ fx.menus.js	kwin-effects/minimo_menus/contents/code/main.js
 fx.meta-ventanas.json	kwin-effects/minimo_ventanas/metadata.json
 fx.meta-minimizar.json	kwin-effects/minimo_minimizar/metadata.json
 fx.meta-menus.json	kwin-effects/minimo_menus/metadata.json
+recolor.py	scripts/recolor.py
+carpetas.py	scripts/carpetas.py

@@ -1,7 +1,13 @@
 #@ lib/wizard.sh — Pantallas del asistente y resumen
 # --- Pantallas de elección -----------------------------------------------------------
+pick_marca() {  # array clave actual descripción → « · recomendado» y, en Reconfigurar, «◂ actual»
+  local rec=${RECOMENDADO[$1]:-} out=""
+  [[ -n "$rec" && "$2" == "$rec" && "$4" != *recomendad* ]] && out+="$DIM · $(T "recomendado")$R"
+  [[ ${#ORIG_VALS[@]} -gt 0 && "$2" == "$3" ]] && out+="  $B$(T "◂ actual")$R"
+  printf '%s' "$out"
+}
 pick() {  # array tipo-muestra título subtítulo clave-actual → nueva clave en PICKED
-  local arrname=$1 kind=$2 title=$3 sub=$4 cur=$5 i key nm desc def
+  local arrname=$1 kind=$2 title=$3 sub=$4 cur=$5 i key nm desc def raw
   local -n arr=$arrname
   header
   printf '\n   %s%s%s\n' "$B" "$(T "$title")" "$R"
@@ -11,13 +17,15 @@ pick() {  # array tipo-muestra título subtítulo clave-actual → nueva clave e
   def=$(find_by_key "$arrname" "$cur"); def=${def:-0}
   for i in "${!arr[@]}"; do
     key=$(field "${arr[$i]}" 1); nm=$(T "$(field "${arr[$i]}" 2)")
+    raw=$(field "${arr[$i]}" "$([[ $arrname == ANIMS ]] && echo 4 || echo 3)")
     if [[ "$kind" == none ]]; then
-      desc=$(T "$(field "${arr[$i]}" "$([[ $arrname == ANIMS ]] && echo 4 || echo 3)")")
-      printf '    %2s   %s%s%s%s\n' "$((i+1))" "$(pad "$nm" 22)" "$DIM" "$desc" "$R"
+      desc=$(T "$raw")
+      printf '    %2s   %s%s%s%s%s\n' "$((i+1))" "$(pad "$nm" 22)" "$DIM" "$desc" "$R" "$(pick_marca "$arrname" "$key" "$cur" "$raw")"
     elif [[ "$key" == auto ]]; then
-      printf '    %2s   %s%s%s  %s\n' "$((i+1))" "$(swatch_mini 214,168,92)" "$(swatch_mini 108,192,143)" "$(swatch_mini 111,163,224)" "$nm"
+      printf '    %2s   %s%s%s  %s%s\n' "$((i+1))" "$(swatch_mini 214,168,92)" "$(swatch_mini 108,192,143)" "$(swatch_mini 111,163,224)" "$nm" \
+        "$(pick_marca "$arrname" "$key" "$cur" "$raw")"
     else
-      printf '    %2s   %s  %s\n' "$((i+1))" "$(swatch "$(swatch_for "$kind" "$key")")" "$nm"
+      printf '    %2s   %s  %s%s\n' "$((i+1))" "$(swatch "$(swatch_for "$kind" "$key")")" "$nm" "$(pick_marca "$arrname" "$key" "$cur" "$raw")"
     fi
   done
   i=$(ask_num "${#arr[@]}" "$def")
@@ -45,8 +53,40 @@ mode_text() {  # «Oscuro» o «Oscuro · Azul»
 }
 step_acento()    { pick ACCENTS   acento   "$1Color de acento"      "Selecciones, hora del reloj, ícono del menú y detalles · «Automático» lo toma de tu fondo" "$S_ACENTO";   S_ACENTO=$PICKED; }
 step_fondo()     { pick WALLS     fondo    "$1Fondo de pantalla"    "Montañas y lago minimalistas, en el tono que elijas"   "$S_FONDO";    S_FONDO=$PICKED; }
-step_carpetas()  { pick FOLDERS   carpetas "$1Color de las carpetas" "Iconos Papirus; solo cambia el color de las carpetas" "$S_CARPETAS"; S_CARPETAS=$PICKED; }
-step_dolphin()   { pick DOLPHINS  none     "$1Explorador de archivos (Dolphin)" ""                                         "$S_DOLPHIN";  S_DOLPHIN=$PICKED; }
+step_carpetas() {  # paso 4: el pack de íconos y, después, el color de sus carpetas
+  while true; do
+    pick ICON_PACKS none "$1Íconos y carpetas" "Primero el estilo de los íconos; después, el color de las carpetas" "$S_ICONOS"
+    [[ $GO_BACK -eq 0 ]] || return 0
+    S_ICONOS=$PICKED
+    [[ "$S_ICONOS" != actual ]] || return 0
+    substep step_carpeta_color "$1"
+    [[ $GO_BACK -eq 1 ]] || return 0
+  done
+}
+step_carpeta_color() {  # del acento · un color de la lista · el original del pack
+  local modo cur sub
+  case "$S_CARPETAS" in acento|original) modo=$S_CARPETAS ;; *) modo=color ;; esac
+  sub=$(printf "$(T 'Las carpetas de %s')" "$(name_of ICON_PACKS "$S_ICONOS")")
+  while true; do
+    pick CARPETA_MODOS none "$1Color de las carpetas" "$sub" "$modo"
+    [[ $GO_BACK -eq 0 ]] || return 0
+    case "$PICKED" in acento|original) S_CARPETAS=$PICKED; return 0 ;; esac
+    cur=$S_CARPETAS; [[ -n "$(find_by_key FOLDER_COLORES "$cur")" ]] || cur=$(field "${FOLDER_COLORES[0]}" 1)
+    substep pick FOLDER_COLORES carpetas "$1Color de las carpetas" "$sub" "$cur"
+    [[ $GO_BACK -eq 1 ]] || { S_CARPETAS=$PICKED; return 0; }
+    modo=color
+  done
+}
+carpetas_text() {  # «Colloid · carpetas del acento», «Papirus · carpetas: Azul»…
+  local p; p=$(name_of ICON_PACKS "$S_ICONOS")
+  case "$S_ICONOS:$S_CARPETAS" in
+    actual:*)   printf '%s' "$p" ;;
+    *:acento)   printf '%s · %s' "$p" "$(T "carpetas del acento")" ;;
+    *:original) printf '%s · %s' "$p" "$(T "carpetas originales")" ;;
+    *)          printf '%s · %s %s' "$p" "$(T "carpetas:")" "$(name_of FOLDERS "$S_CARPETAS")" ;;
+  esac
+}
+step_dolphin()   { pick DOLPHINS  none     "$1Explorador de archivos (Dolphin)" "Cómo se ve la ventana de tus archivos"                                         "$S_DOLPHIN";  S_DOLPHIN=$PICKED; }
 # shellcheck disable=SC2034  # se lee por referencia en pick() y find_by_key()
 CATS=(
   "auto|Automático|blanco en modo oscuro, negro en modo claro (recomendado)"
@@ -55,7 +95,7 @@ CATS=(
 )
 step_icono() {
   while true; do
-    pick LAUNCHERS none "$1Ícono del menú de inicio" "" "$S_ICONO"; S_ICONO=$PICKED
+    pick LAUNCHERS none "$1Ícono del menú de inicio" "El botón de la barra que abre el menú de aplicaciones" "$S_ICONO"; S_ICONO=$PICKED
     [[ $GO_BACK -eq 0 && "$S_ICONO" == gato ]] || return 0
     substep pick CATS none "$1Color del gato" "Toda la silueta en un solo color" "$S_GATO"; S_GATO=$PICKED
     [[ $GO_BACK -eq 1 ]] || return 0
@@ -99,12 +139,51 @@ step_sonidos() {
     if [[ "$n" =~ ^[0-9]+$ ]] && (( n>=1 && n<=${#SOUNDS[@]} )); then S_SONIDOS=$(field "${SOUNDS[$((n-1))]}" 1); return 0; fi
   done
 }
-step_botones()   { pick BOTONES   none     "$1Botones de las ventanas" "Siempre arriba a la derecha"                     "$S_BOTONES";  S_BOTONES=$PICKED; }
+botones_arr() {  # con un tema descargado, la primera opción son los botones de ese tema
+  if [[ "$S_TEMA" == minimo ]]; then echo BOTONES; else echo BOTONES_TEMA; fi
+}
+step_botones()   { pick "$(botones_arr)" none "$1Botones de las ventanas" "Siempre arriba a la derecha"                 "$S_BOTONES";  S_BOTONES=$PICKED; }
+step_tema()      { pick TEMAS     none     "$1Tema del escritorio"  "Barra, menús y ventanas; los colores, iconos y fondo siguen siendo los de Minimo" "$S_TEMA"; S_TEMA=$PICKED; }
+
+bordes_nota() {  # aviso en el paso de bordes si falta el efecto de KWin que los dibuja
+  efecto_bordes && return 0
+  printf '   %s%s%s' "$DIM" "$(T "Necesitan el efecto «Rounded Corners» de KWin (no está instalado). Puedes elegirlos igual: Minimo te ofrecerá instalarlo.")" "$R"
+}
+step_bordes() {  # no · según el tema · acento · un color (de la lista o #RRGGBB)
+  while true; do
+    PICK_NOTE=$(bordes_nota)
+    pick BORDES none "$1Bordes de ventana" "¿Bordes de color en las ventanas? Una línea fina, sin brillo" "$(borde_tipo)"
+    PICK_NOTE=""
+    [[ $GO_BACK -eq 0 ]] || return 0
+    if [[ "$PICKED" != color ]]; then S_BORDES=$PICKED; ofrecer_efecto; return 0; fi
+    substep step_borde_color "$1"
+    [[ $GO_BACK -eq 1 ]] || { ofrecer_efecto; return 0; }
+  done
+}
+step_borde_color() {
+  local cur=$S_BORDES hex
+  [[ "$cur" == \#* ]] && cur=personalizado
+  [[ -n "$(find_by_key BORDE_COLORES "$cur")" ]] || cur=$(field "${BORDE_COLORES[0]}" 1)
+  while true; do
+    pick BORDE_COLORES borde "$1Color del borde" "Más intenso en la ventana activa, suave en las demás" "$cur"
+    [[ $GO_BACK -eq 0 ]] || return 0
+    if [[ "$PICKED" != personalizado ]]; then S_BORDES=$PICKED; return 0; fi
+    while true; do
+      printf "$(T '\n   %sEscribe el color, por ejemplo #5e81ac · 0 = volver:%s ')" "$DIM" "$R" >&2
+      read -r hex || hex=0
+      hex=$(tr '[:upper:]' '[:lower:]' <<<"$hex"); [[ -z "$hex" || "$hex" == \#* ]] || hex="#$hex"
+      if [[ -z "$hex" || "$hex" == "#0" ]]; then break; fi
+      if [[ "$hex" =~ ^#[0-9a-f]{6}$ ]]; then S_BORDES=$hex; GO_BACK=0; return 0; fi
+      printf "$(T '   %sColor no válido: usa seis cifras hexadecimales, como #5e81ac%s\n')" "$DIM" "$R" >&2
+    done
+    cur=personalizado
+  done
+}
 step_barras()    { pick BARRAS    none     "$1Barras"               "Cómo se organizan la barra de tareas y el menú"  "$S_BARRA";    S_BARRA=$PICKED; }
 step_buscador()  { pick BUSCADORES none    "$1Buscador (Alt+Espacio)" "La barra de búsqueda de Plasma"                 "$S_BUSCADOR"; S_BUSCADOR=$PICKED; }
 step_entornos()  { pick ENTORNOS  none     "$1Entornos de escritorio" "Íconos en la barra para cambiar de entorno; con dos barras van arriba" "$S_ENTORNOS"; S_ENTORNOS=$PICKED; }
 step_menu()      { pick MENUS     none     "$1Diseño del menú de inicio" "Lo que aparece al pulsar el ícono del menú"     "$S_MENU";     S_MENU=$PICKED; }
-step_anim()      { pick ANIMS     none     "$1Animaciones"          ""                                                       "$S_ANIM";     S_ANIM=$PICKED; }
+step_anim()      { pick ANIMS     none     "$1Animaciones"          "Cómo se abren, cierran y mueven las ventanas y los menús"                                                       "$S_ANIM";     S_ANIM=$PICKED; }
 
 has_w() { [[ ",$S_WIDGETS," == *",$1,"* ]]; }
 has_monitor() { has_w cpu || has_w ram || has_w gpu || has_w disco || has_w procesos || has_w encendido; }
@@ -249,42 +328,57 @@ terminal_text() {
     "$(if [[ $S_RESUMEN == si ]]; then T "con resumen"; else T "sin resumen"; fi)"
 }
 
-summary_lines() {  # imprime las 17 opciones (con número si $1 = 1)
-  local n=${1:-0}
-  sl() { if [[ $n -eq 1 ]]; then printf '   %2s   ' "$1"; else printf '     '; fi; }   # sl "" = línea extra sin número
-  local lado=""
-  if has_monitor; then
-    if [[ "$UI" == es ]]; then lado=" · monitor a la $(name_of LADOS "$S_LADO" | tr '[:upper:]' '[:lower:]')"
-    else lado=" · monitor on the $(name_of LADOS "$S_LADO" | tr '[:upper:]' '[:lower:]')"; fi
-  fi
-  if [[ "$S_TONO" == neutro ]]; then
-    sl 1; printf '%s%s\n'     "$(pad "$(T "Modo")" 14)"        "$(mode_text)"
-  else
-    sl 1; printf '%s%s  %s\n' "$(pad "$(T "Modo")" 14)"        "$(swatch "$(swatch_for tono "$S_TONO")")" "$(mode_text)"
-  fi
-  if [[ "$S_ACENTO" == auto ]]; then
-    sl 2; printf '%s%s%s%s  %s\n' "$(pad "$(T "Acento")" 14)" "$(swatch_mini 214,168,92)" "$(swatch_mini 108,192,143)" "$(swatch_mini 111,163,224)" "$(name_of ACCENTS "$S_ACENTO")"
-  else
-    sl 2; printf '%s%s  %s\n'   "$(pad "$(T "Acento")" 14)"      "$(swatch "$(swatch_for acento "$S_ACENTO")")" "$(name_of ACCENTS "$S_ACENTO")"
-  fi
-  sl 3; printf '%s%s  %s\n'   "$(pad "$(T "Fondo")" 14)"       "$(swatch "$(swatch_for fondo "$S_FONDO")")" "$(name_of WALLS "$S_FONDO")"
-  sl 4; printf '%s%s  %s\n'   "$(pad "$(T "Carpetas")" 14)"    "$(swatch "$(swatch_for carpetas "$S_CARPETAS")")" "$(name_of FOLDERS "$S_CARPETAS")"
-  sl 5; printf '%s%s\n'       "$(pad "$(T "Botones")" 14)"     "$(name_of BOTONES "$S_BOTONES")"
-  sl 6; printf '%s%s\n'       "$(pad "$(T "Cursor")" 14)"      "$(name_of CURSORES "$S_CURSOR")"
-  sl 7; printf '%s%s\n'       "$(pad "$(T "Dolphin")" 14)"     "$(name_of DOLPHINS "$S_DOLPHIN")"
-  sl 8; printf '%s%s\n'       "$(pad "$(T "Barras")" 14)"      "$(name_of BARRAS "$S_BARRA")"
-  sl 9; printf '%s%s\n'       "$(pad "$(T "Entornos")" 14)" "$(name_of ENTORNOS "$S_ENTORNOS")"
-  sl 10; printf '%s%s%s\n'     "$(pad "$(T "Ícono menú")" 14)" "$(name_of LAUNCHERS "$S_ICONO")" "$([[ $S_ICONO == gato ]] && echo " · $(name_of CATS "$S_GATO" | tr '[:upper:]' '[:lower:]')")"
-  sl 11; printf '%s%s\n'      "$(pad "$(T "Menú inicio")" 14)" "$(name_of MENUS "$S_MENU")"
-  sl 12; printf '%s%s\n'      "$(pad "$(T "Buscador")" 14)"    "$(name_of BUSCADORES "$S_BUSCADOR")"
-  sl 13; printf '%s%s\n'      "$(pad "$(T "Animaciones")" 14)" "$(name_of ANIMS "$S_ANIM")"
-  sl 14; printf '%s%s%s\n'    "$(pad "$(T "Widgets")" 14)"     "$(widgets_text)" "$lado"
-  if has_monitor && [[ -n "$S_ORDEN" ]]; then
-    sl ""; printf '%s%s\n'    "$(pad "" 14)"                    "$(order_text)"
-  fi
-  sl 15; printf '%s%s\n'      "$(pad "$(T "Tipografía")" 14)"  "$(font_text)"
-  sl 16; printf '%s%s\n'      "$(pad "$(T "Terminal")" 14)"    "$(terminal_text)"
-  sl 17; printf '%s%s\n'      "$(pad "$(T "Sonidos")" 14)"     "$(name_of SOUNDS "$S_SONIDOS")"
+# --- Resumen: las mismas secciones que el asistente y Reconfigurar --------------------------
+summary_val() {  # número de opción → cómo se ve su valor ahora (con su muestra de color)
+  case $1 in
+    1)  if [[ "$S_TONO" == neutro ]]; then mode_text; else printf '%s  %s' "$(swatch "$(swatch_for tono "$S_TONO")")" "$(mode_text)"; fi ;;
+    2)  if [[ "$S_ACENTO" == auto ]]; then
+          printf '%s%s%s  %s' "$(swatch_mini 214,168,92)" "$(swatch_mini 108,192,143)" "$(swatch_mini 111,163,224)" "$(name_of ACCENTS "$S_ACENTO")"
+        else printf '%s  %s' "$(swatch "$(swatch_for acento "$S_ACENTO")")" "$(name_of ACCENTS "$S_ACENTO")"; fi ;;
+    3)  printf '%s  %s' "$(swatch "$(swatch_for fondo "$S_FONDO")")" "$(name_of WALLS "$S_FONDO")" ;;
+    4)  if [[ "$S_ICONOS" == actual || "$S_CARPETAS" == original ]]; then carpetas_text
+        else printf '%s  %s' "$(swatch "$(swatch_for carpetas "$S_CARPETAS")")" "$(carpetas_text)"; fi ;;
+    5)  name_of TEMAS "$S_TEMA" ;;
+    6)  name_of "$(botones_arr)" "$S_BOTONES" ;;
+    7)  bordes_text ;;
+    8)  name_of CURSORES "$S_CURSOR" ;;
+    9)  name_of DOLPHINS "$S_DOLPHIN" ;;
+    10) name_of BARRAS "$S_BARRA" ;;
+    11) name_of ENTORNOS "$S_ENTORNOS" ;;
+    12) printf '%s%s' "$(name_of LAUNCHERS "$S_ICONO")" "$([[ $S_ICONO == gato ]] && echo " · $(name_of CATS "$S_GATO" | tr '[:upper:]' '[:lower:]')")" ;;
+    13) name_of MENUS "$S_MENU" ;;
+    14) name_of BUSCADORES "$S_BUSCADOR" ;;
+    15) name_of ANIMS "$S_ANIM" ;;
+    16) local lado=""
+        if has_monitor; then
+          if [[ "$UI" == es ]]; then lado=" · monitor a la $(name_of LADOS "$S_LADO" | tr '[:upper:]' '[:lower:]')"
+          else lado=" · monitor on the $(name_of LADOS "$S_LADO" | tr '[:upper:]' '[:lower:]')"; fi
+        fi
+        printf '%s%s' "$(widgets_text)" "$lado" ;;
+    17) font_text ;;
+    18) terminal_text ;;
+    19) name_of SOUNDS "$S_SONIDOS" ;;
+  esac
+}
+SUMMARY_LABELS=("" "Modo y tono" "Color de acento" "Fondo de pantalla" "Íconos y carpetas" "Tema del escritorio"
+  "Botones de ventana" "Bordes de ventana" "Cursor" "Dolphin" "Barras" "Entornos de escritorio" "Ícono del menú"
+  "Menú de inicio" "Buscador" "Animaciones" "Widgets" "Tipografía" "Terminal" "Sonidos")
+
+summary_lines() {  # las 19 opciones por secciones (con número si $1 = 1; en Reconfigurar, «• cambiado»)
+  local n=${1:-0} i
+  for (( i = 1; i < ${#SUMMARY_LABELS[@]}; i++ )); do
+    if seccion_empieza "$i"; then
+      (( i > 1 )) && echo
+      printf '   %s%s%s\n' "$B" "$(seccion_de "$i")" "$R"
+    fi
+    if [[ $n -eq 1 ]]; then printf '   %3s  ' "$i"; else printf '     '; fi
+    printf '%s%s' "$(lead "$(T "${SUMMARY_LABELS[$i]}")" 26)" "$(summary_val "$i")"
+    cambiado "$i" && printf '  %s• %s%s' "$B" "$(T "cambiado")" "$R"
+    echo
+    if [[ $i -eq 16 ]] && has_monitor && [[ -n "$S_ORDEN" ]]; then   # orden propio del monitor, debajo
+      if [[ $n -eq 1 ]]; then printf '        '; else printf '     '; fi
+      printf '%s%s%s%s\n' "$(pad "" 26)" "$DIM" "$(order_text)" "$R"
+    fi
+  done
   return 0
 }
-

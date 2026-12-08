@@ -50,9 +50,25 @@ declare -A WPAL=(
 # Tono del tema: las mismas paletas que los fondos («neutro» es el gris pizarra de siempre)
 TONOS=( "neutro|Neutro (gris pizarra)" "${WALL_LIST[@]:1}" )
 WALLS=( "actual|Mantener mi fondo actual" "acento|Igual que el acento" "${WALL_LIST[@]}" )
+# Paquetes de íconos (paso 4): Papirus es el de siempre; los otros se descargan una sola vez
+ICON_PACKS=(
+  "papirus|Papirus|redondeados y coloridos; el de siempre de Minimo"
+  "colloid|Colloid|planos y suaves · se descarga una vez"
+  "tela|Tela Circle|aplicaciones en círculo, carpetas limpias · se descarga una vez"
+  "kora|Kora|con degradados suaves, igual en claro y oscuro · se descarga una vez"
+  "actual|Mantener mis íconos|no se cambia ningún ícono ni carpeta"
+)
+# Color de las carpetas: del acento, uno de la lista o el original del pack
+CARPETA_MODOS=(
+  "acento|Del color de acento|cambian con tu acento, también con Automático"
+  "color|Elegir un color|uno de la lista de Minimo"
+  "original|Original del pack|los colores que trae el pack"
+)
+# «actual» queda por compatibilidad (--carpetas actual = mantener mis íconos)
 FOLDERS=(
   "actual|Dejar como están||"
   "acento|Igual que el acento||"
+  "original|Original del pack||"
   "azul|Azul|blue|82,148,226"
   "rojo|Rojo|red|226,82,82"
   "verde|Verde|green|135,177,88"
@@ -63,6 +79,7 @@ FOLDERS=(
   "grisazul|Gris azulado|bluegrey|96,125,139"
   "gris|Gris|grey|142,142,142"
 )
+FOLDER_COLORES=( "${FOLDERS[@]:3}" )   # «Elegir un color»: solo los colores
 MODES=(
   "oscuro|Oscuro|gris pizarra, suave a la vista"
   "claro|Claro|gris perla luminoso"
@@ -124,6 +141,22 @@ BOTONES=(
   "color|Círculos de color|pequeños, en coral, ámbar y salvia, arriba a la derecha"
   "discreto|Íconos discretos|cerrar, maximizar y minimizar en gris, sin círculos"
 )
+# con un tema descargado, «breeze» deja los botones de ese tema
+BOTONES_TEMA=( "breeze|Los del tema|minimizar, maximizar y cerrar del tema elegido" "${BOTONES[@]:1}" )
+TEMAS=(
+  "minimo|Minimo|Breeze con las tareas redondeadas de Minimo (recomendado)"
+  "orchis|Orchis|barra y ventanas suaves y redondeadas · se descarga una vez"
+  "graphite|Graphite|plano y sobrio, en gris grafito · se descarga una vez"
+  "gently|Gently Color|ligero y translúcido · se descarga una vez"
+)
+BORDES=(
+  "no|No, como KDE|sin bordes de color (recomendado)"
+  "tema|Según el tema|una línea a juego con el modo y el tono"
+  "acento|Color de acento|una línea del color de acento, también con Automático"
+  "color|Elegir un color|de la lista de Minimo o uno propio (#RRGGBB)"
+)
+# colores fijos del borde: los mismos del acento (sin «Automático») y uno propio
+BORDE_COLORES=( "${ACCENTS[@]:1}" "personalizado|Personalizado (#RRGGBB)" )
 BARRAS=(
   "una|Una barra flotante|todo en una sola barra abajo"
   "dos|Barra superior + dock|arriba menú, ventana activa, hora y bandeja; abajo tus apps"
@@ -171,4 +204,14 @@ S_BOTONES=breeze; S_BARRA=una; S_BUSCADOR=minimal; S_LADO=izquierda; APPLIED_BAR
 S_ORDEN=""; S_FUENTE=minimo; S_FUENTE_TERM=mononoki; S_CURSOR=breeze
 S_PROMPT=minimo; S_RESUMEN=si
 S_ENTORNOS=no; APPLIED_ENT=""; ENT_IDS=""; ENT_ORIG=""
+S_TEMA=minimo; S_BORDES=no; APPLIED_BORDES=""; S_ICONOS=papirus
+# la opción recomendada de cada lista (la de por defecto): el asistente la marca y Enter la elige
+declare -A RECOMENDADO=(
+  [MODES]=$S_MODO [TONOS]=$S_TONO [ACCENTS]=$S_ACENTO [WALLS]=$S_FONDO [FOLDERS]=$S_CARPETAS [TEMAS]=$S_TEMA
+  [ICON_PACKS]=$S_ICONOS [CARPETA_MODOS]=$S_CARPETAS
+  [BOTONES]=$S_BOTONES [BOTONES_TEMA]=$S_BOTONES [BORDES]=$S_BORDES [CURSORES]=$S_CURSOR [DOLPHINS]=$S_DOLPHIN
+  [BARRAS]=$S_BARRA [ENTORNOS]=$S_ENTORNOS [LAUNCHERS]=$S_ICONO [CATS]=$S_GATO [MENUS]=$S_MENU
+  [BUSCADORES]=$S_BUSCADOR [ANIMS]=$S_ANIM [LADOS]=$S_LADO [ORDENES]=predeterminado [FUENTES_VER]=$S_FUENTE
+  [TERMFONTS_VER]=$S_FUENTE_TERM [PROMPTS]=$S_PROMPT [RESUMENES]=$S_RESUMEN [SOUNDS]=$S_SONIDOS
+)
 

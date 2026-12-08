@@ -31,8 +31,8 @@ apply_look() {
   kdel kdeglobals General LastUsedCustomAccentColor
   kw kdeglobals General accentColorFromWallpaper "$AUTO"     # true = el acento sigue al fondo
   plasma-apply-desktoptheme default >/dev/null 2>&1 || true
-  plasma-apply-desktoptheme minimo  >/dev/null 2>&1 || true        # tareas redondeadas
-  if [[ "$S_CARPETAS" != actual ]]; then
+  plasma-apply-desktoptheme "${PLASMA_STYLE:-minimo}" >/dev/null 2>&1 || true   # Minimo: tareas redondeadas; o el del tema
+  if [[ "$S_ICONOS" != actual ]]; then
     if [[ ! -d "$D/icons/$ICON_THEME" && ! -d "$HOME/.icons/$ICON_THEME" && ! -d "/usr/share/icons/$ICON_THEME" && ! -d "/usr/local/share/icons/$ICON_THEME" ]]; then
       ICON_THEME=$ICON_FALLBACK
     fi

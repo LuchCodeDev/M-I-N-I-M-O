@@ -73,7 +73,6 @@ apply_files() {
 
 JOST_URL="https://raw.githubusercontent.com/google/fonts/main/ofl/jost/Jost%5Bwght%5D.ttf"
 apply_downloads() {
-  local skip_icons=0; [[ "$S_CARPETAS" == actual ]] && skip_icons=1
   FONT="$D/fonts/Minimo/Jost.ttf"
   if [[ "$S_FUENTE" == minimo && ! -s "$FONT" ]]; then
     mkdir -p "$D/fonts/Minimo"
@@ -87,10 +86,13 @@ apply_downloads() {
     fi
   fi
   [[ "$S_FUENTE_TERM" == mononoki ]] && install_mononoki
+  iconos_preparar                 # Colloid, Tela Circle o Kora (si falla la descarga, Papirus)
+  [[ "$S_ICONOS" == papirus ]] && apply_downloads_papirus
+  return 0
+}
+apply_downloads_papirus() {  # Papirus y papirus-folders (en tu carpeta personal, sin contraseña)
   local free_mb; free_mb=$(df -Pm "$HOME" | awk 'NR==2 {print $4}')
-  if [[ $skip_icons -eq 1 ]]; then
-    :   # «Dejar como están»: no se descarga ni se cambia ningún ícono
-  elif [[ ! -d "$D/icons/Papirus-Dark" && "${free_mb:-0}" -lt 800 ]]; then
+  if [[ ! -d "$D/icons/Papirus-Dark" && "${free_mb:-0}" -lt 800 ]]; then
     warn "Poco espacio libre (${free_mb:-?} MB); no se descargan los iconos Papirus."
   elif [[ ! -d "$D/icons/Papirus-Dark" && -d /usr/share/icons/Papirus-Dark && -d /usr/share/icons/Papirus ]]; then
     say "Usando los iconos Papirus que ya tienes (sin descargar)"
@@ -110,7 +112,7 @@ apply_downloads() {
     rm -rf -- "$TMP"
   fi
   local PF="$HOME/.local/bin/papirus-folders"
-  if [[ $skip_icons -eq 0 && -d "$D/icons/Papirus-Dark" && ! -x "$PF" ]]; then
+  if [[ -d "$D/icons/Papirus-Dark" && ! -x "$PF" ]]; then
     mkdir -p "$HOME/.local/bin"
     if fetch "https://raw.githubusercontent.com/PapirusDevelopmentTeam/papirus-folders/master/papirus-folders" "$PF"; then
       chmod +x "$PF"; mark_download papirus-folders
@@ -175,12 +177,14 @@ install_mononoki() {  # tipografía de la terminal: Mononoki (licencia OFL)
 }
 
 apply_folders() {
-  if [[ "$S_CARPETAS" == actual ]]; then say "Carpetas · $(name_of FOLDERS actual)"; return 0; fi
+  if [[ "$S_ICONOS" == actual ]]; then say "Íconos y carpetas · $(name_of ICON_PACKS actual)"; return 0; fi
+  if [[ "$S_ICONOS" != papirus ]]; then apply_iconos; return 0; fi
+  iconos_quitar                                 # Papirus: fuera los otros packs que hubiera puesto Minimo
   if [[ ! -d "$D/icons/Papirus-Dark" ]]; then
     warn "Iconos Papirus no disponibles; se usará Breeze."
     ICON_THEME=$ICON_FALLBACK; return 0
   fi
-  say "Carpetas · $(name_of FOLDERS "$S_CARPETAS")"
+  say "Íconos y carpetas · $(carpetas_text)"
   local PF="$HOME/.local/bin/papirus-folders" t tdir cur
   if [[ -x "$PF" ]]; then
     for t in Papirus-Dark Papirus; do
@@ -192,7 +196,7 @@ apply_folders() {
         cur=$(basename "$(readlink -f "$tdir/48x48/places/folder.svg" 2>/dev/null)" .svg); cur=${cur##*-}
         if [[ "$cur" =~ ^[a-z]+$ ]]; then echo "$cur" > "$BACKUP_DIR/.carpetas-$t"; fi
       fi
-      run_pf -C "$F_COLOR" --theme "$t"
+      if [[ "$S_CARPETAS" == original ]]; then run_pf -D --theme "$t"; else run_pf -C "$F_COLOR" --theme "$t"; fi
     done
   else
     warn "No se pudo cambiar el color de las carpetas."
